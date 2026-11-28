@@ -33,8 +33,8 @@ O idioma do negócio também vai para a configuração:
   - o `config/knowledge.md`.
 - Os exemplos em `config/` estão em português: traduza os `{{...}}` pelo sentido ao preencher.
 
-O painel continua em português; explique os nomes das páginas na língua dela na primeira vez ("Hoje" = Today/Hoy,
-"Precisa de você" = Needs you/Te necesita).
+O painel abre no idioma do negócio e tem um seletor **PT · EN · ES** no canto do topo; mostre isso a ela. Os
+avisos que o sistema grava saem em português, e os mais comuns o painel já traduz.
 
 ## O seu trabalho: montar o sistema para o negócio dela, como uma conversa
 

@@ -313,6 +313,8 @@ manda un primer mensaje por Chrome. Es el modo de mayor riesgo para la cuenta; e
 - **"Ajustes"**: límites e integraciones.
 - **"Mais"** ("Más"): la fila de tareas, el registro de todo (con la lista de no contactar) y los experimentos.
 
+El panel abre en el idioma del negocio (`icp.languages`) y cambia con el selector **PT · EN · ES** de arriba; en español las páginas son Hoy, Conversaciones, Te necesita, Costos, Ajustes y Más.
+
 Marca "Cadastrado" ("Registrado") y "Cliente ativo" ("Cliente activo") a mano en el lead cuando lo sepas: la App
 Store no dice quién instaló a partir de un mensaje directo, y son esos dos números los que dicen si la prospección
 paga la cuenta.

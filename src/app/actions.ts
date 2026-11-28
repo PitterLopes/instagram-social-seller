@@ -2,6 +2,8 @@
 
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { isLocale, LOCALE_COOKIE } from "@/lib/i18n";
 import { getDb } from "@/db/client";
 import { getLimitsOverride, getPause, getSetting, pauseSystem, resumeSystem, setLimitsOverride, setSetting } from "@/db/queries/settings";
 import { audit, raiseException, recordLeadEvent, resolveException, resolveExceptionsOfKind } from "@/db/queries/events";
@@ -17,6 +19,14 @@ import { DISCOVERY_PER_QUERY } from "@/worker/scheduler";
 
 function revalidateAll() {
   for (const path of ["/", "/leads", "/jobs", "/exceptions", "/experiments", "/ai", "/audit", "/settings"]) revalidatePath(path);
+}
+
+/** The language picked in the header, remembered in this browser for a year. */
+export async function setLocaleAction(formData: FormData): Promise<void> {
+  const locale = String(formData.get("locale") ?? "");
+  if (!isLocale(locale)) return;
+  (await cookies()).set(LOCALE_COOKIE, locale, { maxAge: 365 * 86_400, sameSite: "lax", path: "/" });
+  revalidateAll();
 }
 
 export async function togglePauseAction(): Promise<void> {

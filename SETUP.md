@@ -282,6 +282,8 @@ mensagem pelo Chrome. É o modo de maior risco para a conta; o social seller fun
 - **Ajustes:** limites e integrações.
 - **Mais:** a fila de tarefas, o registro de tudo (com a lista de não contatar) e os experimentos.
 
+O painel abre no idioma do negócio (`icp.languages`) e muda no seletor **PT · EN · ES** do topo.
+
 Marque "Cadastrado" e "Cliente ativo" à mão no lead quando souber: a App Store não diz quem instalou a partir de
 uma DM, e são esses dois números que dizem se a prospecção paga a conta.
 

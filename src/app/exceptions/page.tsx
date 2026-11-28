@@ -2,8 +2,11 @@ import Link from "next/link";
 import { getDb } from "@/db/client";
 import { listOpenExceptions } from "@/db/queries/events";
 import { FOR_THE_OWNER, waitingForOwner } from "@/db/queries/today";
-import { EXCEPTION_LABELS, formatDateTime, formatInt, formatRelative, label, plainNotice } from "@/lib/labels";
+import { env } from "@/lib/env";
+import { formatsFor, labelsFor, noticeIn, type Locale } from "@/lib/i18n";
+import { label } from "@/lib/labels";
 import { resolveKindAction, resolveWaitingAction } from "../actions";
+import { getLocale } from "../_components/locale";
 import { Badge, Button, Card, EmptyState, PageHeader } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +14,65 @@ export const dynamic = "force-dynamic";
 /** Notices that mean the system stopped itself or cannot work: they stay red until seen. */
 const SERIOUS = ["instagram_restriction", "circuit_breaker", "duplicate_send_blocked", "budget_exceeded", "api_unauthorized", "browser_unavailable"];
 
-export default function ExceptionsPage() {
+const TEXT = {
+  pt: {
+    title: "Precisa de você",
+    subtitle: "Primeiro, as pessoas que esperam uma resposta sua. Embaixo, os avisos do sistema, agrupados. Marcar como visto não envia nada: só tira da lista.",
+    people: "Pessoas esperando você",
+    nobody: "Ninguém esperando por você.",
+    notices: (n: string) => `${n} avisos`,
+    conversation: "Ver conversa",
+    profile: "Perfil no Instagram",
+    resolved: "Já resolvi",
+    system: "Avisos do sistema",
+    noSystem: "Nenhum aviso do sistema.",
+    times: (n: string, one: boolean, when: string) => `${n} ${one ? "vez" : "vezes"} · a última ${when}`,
+    seeEach: "ver cada um",
+    conversationShort: "conversa",
+    markOne: "Marcar como visto",
+    markAll: "Marcar todos como vistos",
+  },
+  en: {
+    title: "Needs you",
+    subtitle: "First, the people waiting for a reply from you. Below, the system notices, grouped. Marking as seen sends nothing: it only takes it off the list.",
+    people: "People waiting for you",
+    nobody: "Nobody is waiting for you.",
+    notices: (n: string) => `${n} notices`,
+    conversation: "Open conversation",
+    profile: "Instagram profile",
+    resolved: "Done",
+    system: "System notices",
+    noSystem: "No system notices.",
+    times: (n: string, one: boolean, when: string) => `${n} ${one ? "time" : "times"} · the last ${when}`,
+    seeEach: "see each one",
+    conversationShort: "conversation",
+    markOne: "Mark as seen",
+    markAll: "Mark all as seen",
+  },
+  es: {
+    title: "Te necesita",
+    subtitle: "Primero, las personas que esperan una respuesta tuya. Abajo, los avisos del sistema, agrupados. Marcar como visto no envía nada: solo lo saca de la lista.",
+    people: "Personas que te esperan",
+    nobody: "Nadie te está esperando.",
+    notices: (n: string) => `${n} avisos`,
+    conversation: "Ver conversación",
+    profile: "Perfil de Instagram",
+    resolved: "Ya lo resolví",
+    system: "Avisos del sistema",
+    noSystem: "No hay avisos del sistema.",
+    times: (n: string, one: boolean, when: string) => `${n} ${one ? "vez" : "veces"} · la última ${when}`,
+    seeEach: "ver cada uno",
+    conversationShort: "conversación",
+    markOne: "Marcar como visto",
+    markAll: "Marcar todos como vistos",
+  },
+} satisfies Record<Locale, unknown>;
+
+export default async function ExceptionsPage() {
+  const locale = await getLocale();
+  const t = TEXT[locale];
+  const L = labelsFor(locale);
+  const f = formatsFor(locale, env().OPERATING_TIMEZONE);
   const now = new Date();
   const db = getDb();
   const items = listOpenExceptions(db);
@@ -23,14 +84,13 @@ export default function ExceptionsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Precisa de você"
-        subtitle="Primeiro, as pessoas que esperam uma resposta sua. Embaixo, os avisos do sistema, agrupados. Marcar como visto não envia nada: só tira da lista."
-      />
+      <PageHeader title={t.title} subtitle={t.subtitle} />
 
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">Pessoas esperando você · {formatInt(forYou.length)}</h2>
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        {t.people} · {f.int(forYou.length)}
+      </h2>
       {forYou.length === 0 ? (
-        <EmptyState>Ninguém esperando por você.</EmptyState>
+        <EmptyState>{t.nobody}</EmptyState>
       ) : (
         <div className="space-y-2">
           {forYou.map((ex) => (
@@ -39,22 +99,22 @@ export default function ExceptionsPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {ex.username ? <span className="font-medium">@{ex.username}</span> : null}
-                    <Badge tone="warn">{label(EXCEPTION_LABELS, ex.kind)}</Badge>
-                    <span className="text-xs text-[var(--muted)]" title={formatDateTime(ex.createdAt)}>
-                      {formatRelative(ex.createdAt, now)}
-                      {ex.count > 1 ? ` · ${formatInt(ex.count)} avisos` : ""}
+                    <Badge tone="warn">{label(L.exception, ex.kind)}</Badge>
+                    <span className="text-xs text-[var(--muted)]" title={f.dateTime(ex.createdAt)}>
+                      {f.relative(ex.createdAt, now)}
+                      {ex.count > 1 ? ` · ${t.notices(f.int(ex.count))}` : ""}
                     </span>
                   </div>
-                  <p className="text-sm text-[var(--muted)]">{plainNotice(ex.message)}</p>
+                  <p className="text-sm text-[var(--muted)]">{noticeIn(ex.message, locale)}</p>
                   <div className="flex gap-3 text-xs">
                     {ex.leadId ? (
                       <Link href={`/leads/${ex.leadId}`} className="text-[var(--accent)] hover:underline">
-                        Ver conversa
+                        {t.conversation}
                       </Link>
                     ) : null}
                     {ex.username ? (
                       <a href={`https://www.instagram.com/${ex.username}/`} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline">
-                        Perfil no Instagram
+                        {t.profile}
                       </a>
                     ) : null}
                   </div>
@@ -62,7 +122,7 @@ export default function ExceptionsPage() {
                 <form action={resolveWaitingAction}>
                   <input type="hidden" name="leadId" value={ex.leadId ?? ""} />
                   <input type="hidden" name="id" value={ex.id} />
-                  <Button>Já resolvi</Button>
+                  <Button>{t.resolved}</Button>
                 </form>
               </div>
             </Card>
@@ -70,9 +130,11 @@ export default function ExceptionsPage() {
         </div>
       )}
 
-      <h2 className="mb-2 mt-8 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">Avisos do sistema · {formatInt(system.length)}</h2>
+      <h2 className="mb-2 mt-8 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        {t.system} · {f.int(system.length)}
+      </h2>
       {groups.length === 0 ? (
-        <EmptyState>Nenhum aviso do sistema.</EmptyState>
+        <EmptyState>{t.noSystem}</EmptyState>
       ) : (
         <div className="space-y-2">
           {groups.map((group) => {
@@ -82,23 +144,21 @@ export default function ExceptionsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={SERIOUS.includes(group.kind) ? "bad" : "neutral"}>{label(EXCEPTION_LABELS, group.kind)}</Badge>
-                      <span className="text-xs text-[var(--muted)]">
-                        {formatInt(group.items.length)} {group.items.length === 1 ? "vez" : "vezes"} · a última {formatRelative(latest.createdAt, now)}
-                      </span>
+                      <Badge tone={SERIOUS.includes(group.kind) ? "bad" : "neutral"}>{label(L.exception, group.kind)}</Badge>
+                      <span className="text-xs text-[var(--muted)]">{t.times(f.int(group.items.length), group.items.length === 1, f.relative(latest.createdAt, now))}</span>
                     </div>
-                    <p className="text-sm text-[var(--muted)]">{latest.message}</p>
+                    <p className="text-sm text-[var(--muted)]">{noticeIn(latest.message, locale)}</p>
                     <details className="text-xs text-[var(--muted)]">
-                      <summary className="cursor-pointer">ver cada um</summary>
+                      <summary className="cursor-pointer">{t.seeEach}</summary>
                       <ul className="mt-1 space-y-1">
                         {group.items.slice(0, 30).map((ex) => (
                           <li key={ex.id}>
-                            {formatDateTime(ex.createdAt)} · {ex.message}
+                            {f.dateTime(ex.createdAt)} · {noticeIn(ex.message, locale)}
                             {ex.leadId ? (
                               <>
                                 {" "}
                                 <Link href={`/leads/${ex.leadId}`} className="text-[var(--accent)] hover:underline">
-                                  conversa
+                                  {t.conversationShort}
                                 </Link>
                               </>
                             ) : null}
@@ -109,7 +169,7 @@ export default function ExceptionsPage() {
                   </div>
                   <form action={resolveKindAction}>
                     <input type="hidden" name="kind" value={group.kind} />
-                    <Button>{group.items.length === 1 ? "Marcar como visto" : "Marcar todos como vistos"}</Button>
+                    <Button>{group.items.length === 1 ? t.markOne : t.markAll}</Button>
                   </form>
                 </div>
               </Card>

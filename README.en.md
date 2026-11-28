@@ -14,7 +14,7 @@ Instagram, in your tone of voice, 24 hours a day:
   people who won't buy for a referral, and carries each conversation through to the end.
 - **Leaves no one waiting:** it rechecks the inbox every 10 minutes; if you took over a conversation and haven't
   replied in 2 hours, it replies for you; it alerts you on your Mac about what only you can decide.
-- **Shows everything** on a dashboard: what it did today, who is waiting for you, every conversation, and how much
+- **Shows everything** on a dashboard (in Portuguese, English or Spanish): what it did today, who is waiting for you, every conversation, and how much
   the AI cost (in Brazilian reais and US dollars).
 
 It was born at [Scriptroom](https://scriptroom.online), a teleprompter app, and **knows nothing about any

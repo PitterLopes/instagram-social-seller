@@ -14,7 +14,7 @@ negocio, con tu tono de voz, las 24 horas del día:
   recomendación a quien no va a comprar, y lleva cada conversación hasta el final.
 - **No deja a nadie esperando:** revisa la bandeja de entrada cada 10 minutos; si tomaste una conversación y no
   respondiste en 2 horas, responde por ti; te avisa en el Mac lo que solo tú puedes decidir.
-- **Lo muestra todo** en un panel: lo que hizo hoy, quién te está esperando, cada conversación, y cuánto costó la IA
+- **Lo muestra todo** en un panel (en portugués, inglés o español): lo que hizo hoy, quién te está esperando, cada conversación, y cuánto costó la IA
   (en reales y dólares).
 
 Nació en [Scriptroom](https://scriptroom.online), una app de teleprompter, y **no sabe de ningún producto**: todo lo

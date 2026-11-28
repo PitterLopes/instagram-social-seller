@@ -14,7 +14,7 @@ negócio, no seu tom de voz, 24 horas por dia:
   comprar, e leva cada conversa até o fim.
 - **Não deixa ninguém esperando:** relê a caixa de entrada a cada 10 minutos; se você assumiu uma conversa e não
   respondeu em 2 horas, responde por você; avisa no Mac o que só você pode decidir.
-- **Mostra tudo** num painel: o que fez hoje, quem espera você, cada conversa, e quanto a IA custou (em reais e
+- **Mostra tudo** num painel (em português, inglês ou espanhol): o que fez hoje, quem espera você, cada conversa, e quanto a IA custou (em reais e
   dólar).
 
 Ele nasceu no [Scriptroom](https://scriptroom.online), um app de teleprompter, e **não sabe de produto nenhum**:

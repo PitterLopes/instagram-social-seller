@@ -301,6 +301,8 @@ a first message through Chrome. This is the riskiest mode for the account; the s
 - **"Ajustes"** ("Settings"): limits and integrations.
 - **"Mais"** ("More"): the task queue, the log of everything (with the do-not-contact list) and the experiments.
 
+The panel opens in the business's language (`icp.languages`) and switches with the **PT · EN · ES** picker at the top; in English the pages are Today, Conversations, Needs you, Costs, Settings and More.
+
 Mark "Cadastrado" ("Signed up") and "Cliente ativo" ("Active customer") by hand on the lead when you know: the App
 Store doesn't say who installed from a DM, and those two numbers are what tell you whether prospecting pays for
 itself.

@@ -1,5 +1,6 @@
 import type { Db } from "@/db/client";
 import { getSetting, setSetting } from "@/db/queries/settings";
+import { formatsFor, type Locale } from "./i18n";
 import { logger } from "./logger";
 
 const log = logger("fx");
@@ -36,19 +37,28 @@ export async function usdBrl(db: Db, options: { fixed?: number | null; fetchImpl
   }
 }
 
-const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const usd = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const usdFine = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
-
-/** "R$ 9,20" and "US$ 1,67" for one amount in dollars; tiny amounts keep four decimals in dollars. */
-export function money(valueUsd: number, fx: UsdBrl): { brl: string; usd: string } {
-  return { brl: brl.format(valueUsd * fx.rate), usd: (valueUsd > 0 && valueUsd < 0.01 ? usdFine : usd).format(valueUsd) };
+/** "R$ 9,20" and "US$ 1,67" for one amount in dollars, written the reader's way; tiny amounts keep four decimals in dollars. */
+export function money(valueUsd: number, fx: UsdBrl, locale: Locale = "pt"): { brl: string; usd: string } {
+  const f = formatsFor(locale);
+  return { brl: f.currency(valueUsd * fx.rate, "BRL"), usd: f.currency(valueUsd, "USD", valueUsd > 0 && valueUsd < 0.01 ? 4 : 2) };
 }
 
 /** One line under a cost: which quote converted it. */
-export function quoteNote(fx: UsdBrl): string {
-  const rate = brl.format(fx.rate);
+export function quoteNote(fx: UsdBrl, locale: Locale = "pt"): string {
+  const f = formatsFor(locale);
+  const rate = f.currency(fx.rate, "BRL");
+  const when = fx.at ? f.shortDateTime(fx.at) : null;
+  if (locale === "en") {
+    if (fx.source === "fixed") return `Dollar fixed in .env: ${rate}`;
+    if (fx.source === "approximate") return `Approximate dollar (${rate}): today's quote didn't load`;
+    return `Dollar at ${rate}${when ? `, quote of ${when}` : ""}`;
+  }
+  if (locale === "es") {
+    if (fx.source === "fixed") return `Dólar fijo en el .env: ${rate}`;
+    if (fx.source === "approximate") return `Dólar aproximado (${rate}): no cargó la cotización del día`;
+    return `Dólar a ${rate}${when ? `, cotización del ${when}` : ""}`;
+  }
   if (fx.source === "fixed") return `Dólar fixo no .env: ${rate}`;
   if (fx.source === "approximate") return `Dólar aproximado (${rate}): a cotação do dia não carregou`;
-  return `Dólar a ${rate}${fx.at ? `, cotação de ${new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(fx.at))}` : ""}`;
+  return `Dólar a ${rate}${when ? `, cotação de ${when}` : ""}`;
 }
