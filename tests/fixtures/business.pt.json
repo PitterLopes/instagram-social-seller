@@ -1,0 +1,196 @@
+{
+  "owner": {
+    "name": "Ana Exemplo",
+    "role": "fundadora do Exemplo Prompter"
+  },
+  "company": {
+    "name": "Exemplo Prompter",
+    "website": "https://example.com",
+    "instagramHandle": "@exemplo.prompter"
+  },
+  "links": {
+    "appStore": "https://apps.apple.com/app/id0000000000",
+    "whatsapp": null,
+    "affiliateGroup": null
+  },
+  "offer": {
+    "oneLinePitch": "Um aplicativo de teleprompter gratuito para iPhone, que se baixa na App Store (não é um aparelho): a pessoa cola ou escreve o próprio texto e grava lendo na tela, com o texto guiado pela voz. Dentro dele, opcional e pago, a IA sugere temas, escreve roteiros e edita o vídeo (corta pausas e erros, põe legenda e trata o som).",
+    "howItWorks": [
+      "Você cola ou escreve o seu texto e abre a câmera: o teleprompter rola guiado pela sua voz, para quando você para e anda quando você fala",
+      "Se quiser, a IA sugere temas da sua área e escreve o roteiro pesquisado, com fontes (pago, por crédito)",
+      "Se quiser, a IA edita o take: corta pausas e erros, põe legenda e trata o som (pago, por crédito; a primeira edição é grátis)"
+    ],
+    "revenueModel": "O teleprompter é grátis. O que é pago, por crédito, é opcional: os temas e roteiros escritos pela IA e a edição do vídeo com IA. O primeiro roteiro e a primeira edição são grátis.",
+    "marketJargon": {
+      "teleprompter": "o texto rolando na tela enquanto a pessoa grava, para não decorar nem travar",
+      "take": "uma gravação do vídeo, do começo ao fim",
+      "roteiro": "o texto que a pessoa vai falar no vídeo",
+      "gancho": "a primeira frase do vídeo, a que faz quem está rolando o feed parar"
+    },
+    "founderStory": "Me chamo Ana, sou empreendedor e profissional de marketing, e gravo meus vídeos sem time de conteúdo. Estou construindo o Exemplo Prompter, um aplicativo de teleprompter para iPhone (um app, que se baixa na App Store, não um aparelho) para profissionais como eu gravarem com mais qualidade mesmo sem tempo e sem equipe. Faço sozinho, sem investimento de fora. Quem testa e me diz o que achou me ajuda a continuar; um \"não faz sentido para mim\" também ajuda.",
+    "positioning": [
+      "O Exemplo Prompter é um APLICATIVO para iPhone, baixado na App Store. Não é o aparelho de teleprompter (espelho e tripé) nem exige comprar equipamento: roda no próprio iPhone da pessoa.",
+      "O produto é o teleprompter, gratuito. A IA (temas, roteiro, edição) é o que deixa a gravação melhor, e é opcional e paga: nunca apresentar o app como 'roteiros por IA' ou 'agentes de IA'.",
+      "O app não substitui agência nem freelancer: é a ferramenta de quem aparece no vídeo, inclusive quando outra pessoa produz para ela.",
+      "Quem contratou agência ou freelancer e ainda assim trava na hora de gravar é público: o teleprompter é para a pessoa que aparece no vídeo."
+    ],
+    "trialNote": "o teleprompter é grátis, sem cartão; o primeiro roteiro e a primeira edição com IA também",
+    "complimentFocus": "profile"
+  },
+  "claims": {
+    "verified": [
+      "O teleprompter é grátis: a pessoa cola ou escreve o próprio texto e grava lendo na tela, sem pagar nada.",
+      "O teleprompter é guiado pela voz: o texto para quando a pessoa para de falar e anda quando ela fala.",
+      "Opcional e pago, por crédito: a IA sugere temas da área da pessoa toda semana e o assunto em alta do dia, e escreve roteiros de 60, 90 ou 120 segundos a partir de um tema digitado ou de uma foto, pesquisando o assunto na web e conferindo com as fontes.",
+      "Cada roteiro escrito pela IA vem com três começos diferentes para a pessoa escolher o gancho.",
+      "Opcional e pago, por crédito: a edição com IA corta pausas longas, recomeços e palavras repetidas do take, põe legenda e trata o som. A primeira edição é grátis.",
+      "O primeiro roteiro escrito pela IA é grátis, sem cartão.",
+      "A política de privacidade está em example.com/privacy-policy e o suporte em example.com/support.",
+      "Os planos custam R$ 44,90 (15 créditos), R$ 79,90 (30) e R$ 139,90 (60) por mês no Brasil, e US$ 8,99, US$ 14,99 e US$ 26,99 nos EUA; há pacotes avulsos de 10 e 30 créditos (R$ 29,90 e R$ 84,90; US$ 5,99 e US$ 15,99). Um crédito é um roteiro ou uma edição com IA.",
+      "O app é para iPhone e iPad, em português e inglês, e está na App Store do Brasil, dos EUA e dos demais países."
+    ],
+    "unverified": [
+      "Aumenta alcance, seguidores ou engajamento.",
+      "Economiza X horas por semana.",
+      "Qualquer número de usuários, clientes ou vídeos gerados.",
+      "Qualquer caso de cliente com resultado (o dono do app teve 10x de alcance num vídeo: é anedota, não prova).",
+      "Aprovado, recomendado ou reconhecido por conselho profissional.",
+      "O melhor, o primeiro ou o único app do tipo.",
+      "Versão para Android ou para computador."
+    ],
+    "forbiddenTopics": [
+      "Nomes de concorrentes.",
+      "Promessa de resultado financeiro ou de alcance.",
+      "Opinião política, religiosa ou sobre a vida pessoal do lead.",
+      "Pedir dados pessoais, senha ou pagamento pela DM.",
+      "Desconto, cupom ou preço diferente do da App Store."
+    ]
+  },
+  "icp": {
+    "segments": [
+      "quem já usa ou procura um teleprompter (app ou aparelho) para gravar: fala de teleprompter, de ler o texto na tela, de travar na frente da câmera",
+      "profissionais e donos de negócio que já gravam vídeo falando do próprio trabalho (qualquer área: saúde, direito, estética, imóveis, treino, consultoria, serviços)",
+      "quem está tentando: posta Reels de vez em quando, falando para a câmera, sem regularidade",
+      "pequenos criadores de conteúdo educativo (até uns 30 mil seguidores) que vivem de atrair clientes com o que ensinam",
+      "criadores pequenos que delegaram a produção a uma agência ou freelancer, mas ainda aparecem no vídeo (o app vira ferramenta de quem produz para eles)",
+      "donos de agência pequena, social medias e freelancers de conteúdo que aparecem no vídeo, gravando para si ou para os próprios clientes (o app é alavanca de quem produz; a agência sem uma pessoa à frente continua fora)"
+    ],
+    "keywords": [
+      "dicas de gravação",
+      "como gravar vídeo",
+      "teleprompter iphone",
+      "teleprompter",
+      "dentista",
+      "odontologia",
+      "advogada",
+      "advogado",
+      "nutricionista",
+      "psicóloga",
+      "psicólogo",
+      "corretor de imóveis",
+      "personal trainer",
+      "esteticista",
+      "harmonização facial",
+      "contadora",
+      "contador",
+      "consultoria",
+      "mentoria",
+      "médica",
+      "fisioterapeuta",
+      "arquiteta",
+      "fotógrafo",
+      "coach",
+      "criador de conteúdo",
+      "social media",
+      "agência de marketing",
+      "videomaker"
+    ],
+    "hashtags": [
+      "teleprompter",
+      "teleprompterapp",
+      "comogravarvideos",
+      "gravandovideos",
+      "dicasdegravacao",
+      "falarparacamera",
+      "dicasdedentista",
+      "dicasjuridicas",
+      "dicasdenutricao",
+      "psicologiaparatodos",
+      "corretordeimoveis",
+      "personaltrainer",
+      "esteticafacial",
+      "contabilidadedescomplicada",
+      "empreendedorismofeminino",
+      "marketingparadentistas",
+      "reelsdicas",
+      "dicasrapidas",
+      "criadordeconteudo",
+      "criadoradeconteudo",
+      "marketingdeconteudo",
+      "socialmedia",
+      "gestaoderedessociais",
+      "agenciademarketing",
+      "agenciadigital",
+      "videomarketing"
+    ],
+    "geography": "Brasil e países de língua inglesa (EUA, Reino Unido, Canadá, Austrália)",
+    "language": "pt-BR",
+    "followerRange": {
+      "min": 300,
+      "max": 30000
+    },
+    "exclude": [
+      "perfis sem post público legível (sem conteúdo, não há o que elogiar nem o que testar)",
+      "quem não grava vídeo (só foto de produto, só repost, só frase)",
+      "estudantes, estagiários, recepção e fãs",
+      "redes, franquias, agências e perfis sem uma pessoa à frente",
+      "perfis que já usam o Exemplo Prompter",
+      "perfis grandes demais para precisar de ajuda (acima de 30 mil seguidores)",
+      "lojas e vendedores de equipamento (teleprompter físico, tripé, iluminação, microfone)",
+      "concorrentes: quem faz ou vende app de teleprompter, de roteiro ou legenda por IA, ferramenta de criação ou edição de vídeo, ou qualquer software para criadores (o código barra pela bio, nome, categoria e link)",
+      "perfis em língua que não seja português ou inglês"
+    ],
+    "languages": [
+      "pt-BR",
+      "en"
+    ],
+    "competitorTerms": [
+      "teleprompter",
+      "prompter",
+      "roteiro",
+      "roteiros",
+      "script",
+      "scripts",
+      "legenda",
+      "legendas",
+      "caption",
+      "captions",
+      "edição de vídeo",
+      "video editing",
+      "criação de conteúdo",
+      "content creation",
+      "ai video"
+    ],
+    "warmQueries": [
+      "#teleprompter",
+      "teleprompter",
+      "teleprompter iphone",
+      "teleprompter celular",
+      "app de teleprompter",
+      "#teleprompterapp",
+      "teleprompter grátis",
+      "como usar teleprompter",
+      "teleprompter para gravar vídeo",
+      "teleprompter para reels",
+      "melhor teleprompter",
+      "#teleprompterbrasil"
+    ]
+  },
+  "affiliates": {
+    "enabled": false,
+    "topics": [
+      "marketing para profissionais liberais",
+      "criação de conteúdo para Reels"
+    ]
+  }
+}

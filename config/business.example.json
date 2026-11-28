@@ -1,0 +1,139 @@
+{
+  "owner": {
+    "name": "{{SEU_NOME}}",
+    "role": "{{SEU_CARGO}}",
+    "persona": {
+      "about": "{{QUEM_VOCE_E_EM_DUAS_FRASES, em segunda pessoa: 'Você é a Ana, dona da ...'}}",
+      "traits": [
+        "{{COMO_VOCE_FALA: as palavras que você usa no direct}}",
+        "{{O_QUE_VOCE_FAZ_PRIMEIRO: acolher, perguntar, explicar}}"
+      ],
+      "avoid": [
+        "Prezado",
+        "Fico à disposição",
+        "{{O_QUE_VOCE_NUNCA_DIRIA}}"
+      ],
+      "examples": [
+        "{{UMA_FRASE_REAL_SUA, copiada de uma conversa}}",
+        "{{OUTRA_FRASE_REAL_SUA}}"
+      ]
+    }
+  },
+  "company": {
+    "name": "{{NOME_DA_EMPRESA}}",
+    "website": "{{SITE_DA_EMPRESA}}",
+    "instagramHandle": "{{@SEU_INSTAGRAM}}"
+  },
+  "links": {
+    "appStore": "{{link de compra ou de download (loja, checkout, página)}}",
+    "whatsapp": null,
+    "affiliateGroup": null,
+    "byNiche": {},
+    "campaign": null
+  },
+  "offer": {
+    "oneLinePitch": "{{o que a empresa resolve, em uma frase}}",
+    "howItWorks": [
+      "{{passo 1}}",
+      "{{passo 2}}",
+      "{{passo 3}}"
+    ],
+    "revenueModel": "{{como a empresa ganha dinheiro: preços e planos, como estão no site}}",
+    "marketJargon": {},
+    "founderStory": "{{quem você é, por que criou isso e o que uma resposta — até um \"não\" — faz por você, em primeira pessoa}}",
+    "positioning": [
+      "{{como o produto se posiciona diante do que a pessoa já usa}}"
+    ],
+    "trialNote": "{{o que a pessoa ganha sem pagar, do jeito que a resposta deve dizer}}"
+  },
+  "claims": {
+    "verified": [
+      "{{afirmação JÁ comprovada (preço, prazo, recurso) — só estas podem sair}}"
+    ],
+    "unverified": [
+      "{{afirmação a comprovar — BLOQUEADA até virar prova}}"
+    ],
+    "forbiddenTopics": [
+      "{{assunto que a IA nunca toca}}"
+    ]
+  },
+  "icp": {
+    "segments": [
+      "{{quem compra: segmento 1}}",
+      "{{segmento 2}}"
+    ],
+    "keywords": [
+      "{{palavra que aparece na bio de quem compra}}",
+      "{{outra}}"
+    ],
+    "hashtags": [
+      "{{hashtag onde o SEU CLIENTE posta}}",
+      "{{outra}}"
+    ],
+    "geography": "{{região}}",
+    "language": "pt-BR",
+    "followerRange": {
+      "min": 300,
+      "max": 100000
+    },
+    "exclude": [
+      "{{tipo de perfil que não interessa}}"
+    ],
+    "warmQueries": []
+  },
+  "affiliates": {
+    "enabled": false,
+    "topics": []
+  },
+  "knowledgeFile": "config/knowledge.md",
+  "conversations": {
+    "adoptInbound": true,
+    "automationTexts": [],
+    "ownerActiveHours": 48,
+    "ownerReplyHours": 2,
+    "competitorNames": [],
+    "askReferral": true
+  },
+  "comments": {
+    "enabled": true,
+    "handledElsewhere": [],
+    "linkKeywords": [
+      "{{a palavra que os seus vídeos pedem para comentar, ex.: QUERO}}"
+    ],
+    "replyAll": true,
+    "dmOpening": "Oi, {nome}! Aqui é {dono} 👋 Vi seu comentário, valeu demais! {{uma pergunta sobre a pessoa}} Se quiser conhecer: {link}",
+    "dmPrice": "Oi, {nome}! Vi que você perguntou o valor 🙂 {{o preço, exatamente como está em claims.verified}} O link: {link}",
+    "dmInterest": "Oi, {nome}! Aqui é {dono} 👋 Como prometi, o link é este: {link}\n\n{{uma pergunta sobre a pessoa}}",
+    "publicAcks": [
+      "Te chamei no direct 😉",
+      "Te mandei na DM 👊",
+      "Te respondi no direct!"
+    ],
+    "maxAgeDays": 7
+  },
+  "followers": {
+    "enabled": true,
+    "dm": "Oi, {nome}! Vi que você começou a me seguir, valeu 🙏 {{uma pergunta curta sobre a pessoa}}"
+  },
+  "postComments": {
+    "enabled": true,
+    "hashtags": [
+      "{{hashtag de profissão do seu público, não do seu produto}}",
+      "{{outra}}"
+    ],
+    "perDay": 5,
+    "queriesPerDay": 2,
+    "maxPostAgeDays": 14,
+    "minComments": 2,
+    "maxComments": 300,
+    "authorCooldownDays": 30,
+    "minGapMinutes": 40,
+    "viral": {
+      "enabled": false,
+      "perDay": 2,
+      "minComments": 80,
+      "maxPostAgeDays": 21,
+      "hashtags": []
+    }
+  }
+}

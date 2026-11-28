@@ -1,0 +1,29 @@
+# secrets and real business data
+.env
+.env.*
+!.env.example
+config/business.json
+config/knowledge.md
+# each business's pilot diary: its conversations, people and numbers stay on its own machine
+docs/piloto-*.md
+
+# browser session and runtime artifacts
+.chrome-profile/
+*.db
+*.db-wal
+*.db-shm
+data/
+backups/
+screenshots/
+traces/
+
+# build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+logs/
+
+# macOS
+.DS_Store
