@@ -72,8 +72,8 @@ const businessSchema = z.object({
     language: z.string().min(2),
     /** Searches on the product's own subject ("#teleprompter", "app de teleprompter"). The people who comment on those posts already know what the product is, so they qualify without matching a profile: only a competitor, a foreign-language or oversized profile is out. */
     warmQueries: z.array(z.string().min(2)).default([]),
-    /** Languages a lead may publish in. A profile that reads as another language is not a lead. */
-    languages: z.array(z.enum(["pt-BR", "en", "es-CL"])).default(["pt-BR"]),
+    /** Languages a lead may publish in; the first is the business's own. "es" is any Spanish ("es-CL" is the same, kept for Chile). A profile that reads as another language is not a lead. */
+    languages: z.array(z.enum(["pt-BR", "en", "es", "es-CL"])).default(["pt-BR"]),
     /** Places that put a profile in the business's market, as they appear in a location, a bio or a caption ("Santiago", "Viña del Mar", "+56", "🇨🇱"). Empty: the built-in list of Brazilian cities and states. */
     locationTerms: z.array(z.string().min(2)).default([]),
     /** When true, a profile qualifies only if one of the `locationTerms` shows in it: the market is a country, not a language. */

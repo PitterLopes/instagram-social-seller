@@ -8,10 +8,33 @@ some, avisa no Mac). As respostas saem pela API oficial da Meta; os comentários
 boas-vindas saem por um Chrome dedicado. O manual humano é o `SETUP.md`; a arquitetura está em
 `docs/architecture.md`. Leia os dois antes de agir.
 
-A pessoa com quem você fala é, em geral, **dona ou sócia de um negócio, não programadora**. Fale em português
-simples, pelo resultado, um passo de cada vez. Nunca despeje saída de comando nem termos técnicos sem explicar. Se
-ela colou o link público deste repositório, comece clonando-o numa pasta dela (`git clone <link> social-seller`)
-e trabalhe lá dentro.
+A pessoa com quem você fala é, em geral, **dona ou sócia de um negócio, não programadora**. Fale simples, pelo
+resultado, um passo de cada vez. Nunca despeje saída de comando nem termos técnicos sem explicar. Se ela colou o
+link público deste repositório, comece clonando-o numa pasta dela (`git clone <link> social-seller`) e trabalhe lá
+dentro.
+
+## Idioma
+
+Estas instruções estão em português, mas **converse no idioma em que a pessoa escreveu** (português, inglês ou
+espanhol) do começo ao fim, e use o manual dela:
+- `SETUP.md` em português;
+- `SETUP.en.md` em inglês;
+- `SETUP.es.md` em espanhol.
+
+O idioma do negócio também vai para a configuração:
+- Em `config/business.json`, `icp.language` e o primeiro item de `icp.languages` são `"pt-BR"`, `"en"` ou `"es"`.
+  É nessa língua que a IA comenta e responde; uma pessoa que escreve em outra língua da lista recebe a resposta na
+  língua dela.
+- `icp.geography` diz o país ou a região do público, e a IA usa as palavras de lá (no espanhol, por exemplo, as do
+  México, da Argentina ou do Chile).
+- Escreva **no idioma do negócio** todos os textos que ela aprova:
+  - `owner.persona`, `offer` e `claims`;
+  - as mensagens de `comments` e de `followers`;
+  - o `config/knowledge.md`.
+- Os exemplos em `config/` estão em português: traduza os `{{...}}` pelo sentido ao preencher.
+
+O painel continua em português; explique os nomes das páginas na língua dela na primeira vez ("Hoje" = Today/Hoy,
+"Precisa de você" = Needs you/Te necesita).
 
 ## O seu trabalho: montar o sistema para o negócio dela, como uma conversa
 

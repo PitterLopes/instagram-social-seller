@@ -72,6 +72,9 @@
     ],
     "geography": "{{região}}",
     "language": "pt-BR",
+    "languages": [
+      "pt-BR"
+    ],
     "followerRange": {
       "min": 300,
       "max": 100000

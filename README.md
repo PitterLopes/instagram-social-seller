@@ -1,3 +1,5 @@
+**Português** · [English](./README.en.md) · [Español](./README.es.md)
+
 # Social Seller — o seu vendedor de Instagram, com IA
 
 Um sistema que roda no seu computador e faz o trabalho de um social seller (e de um SDR) no Instagram do seu

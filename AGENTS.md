@@ -3,7 +3,14 @@
 As instruções completas para conduzir a instalação deste repositório estão em [`CLAUDE.md`](./CLAUDE.md). Leia esse
 arquivo inteiro antes de agir e siga-o como se tivesse sido escrito para você: a ordem dos passos, as regras que
 não se negociam (nunca ver nem digitar senha, nunca pôr chave no chat ou em commit, nunca ligar envio real sem o
-"pode ligar" da pessoa) e o mapa do código.
+"pode ligar" da pessoa) e o mapa do código. Converse no idioma da pessoa (português, inglês ou espanhol), como diz a
+seção "Idioma" do `CLAUDE.md`.
+
+> **English:** the full instructions are in `CLAUDE.md` (in Portuguese). Read and follow all of it, and talk to the
+> person in their own language; the English manual is `SETUP.en.md`.
+>
+> **Español:** las instrucciones completas están en `CLAUDE.md` (en portugués). Léelo entero y síguelo, y habla con
+> la persona en su idioma; el manual en español es `SETUP.es.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

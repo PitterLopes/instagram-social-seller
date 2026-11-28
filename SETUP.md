@@ -1,3 +1,5 @@
+**Português** · [English](./SETUP.en.md) · [Español](./SETUP.es.md)
+
 # Social Seller — manual do operador
 
 Este sistema é o vendedor de Instagram do seu negócio, com IA. Ele **atrai** (comenta em posts recentes e virais do
@@ -312,7 +314,7 @@ Correção de código vai para o repositório e chega às duas cópias com `git 
    depois do app da Meta.
 4. No Meta for Developers: app novo (caso de uso Instagram) **no portfólio da empresa** (já com verificação de
    empresa e de acesso); "Add all required permissions"; webhook com a URL do Worker e o verify token (a Meta
-   assina todos os campos; só `messages` importa); a conta do Instagram como **Testadora do Instagram** (o convite
+   assina todos os campos; `messages` e `comments` importam); a conta do Instagram como **Testadora do Instagram** (o convite
    se aceita no Instagram, em Configurações › Apps e sites, pelo Chrome dedicado); login da empresa com a URL de
    redirecionamento `…workers.dev/oauth`; ficha do app (ícone 1024, política, termos, exclusão de dados, categoria)
    e **Publicar**. Se a Meta disser "URL da política inválido", confira no Depurador de Compartilhamento: um site

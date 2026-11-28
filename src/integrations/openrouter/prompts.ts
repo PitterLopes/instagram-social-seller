@@ -71,6 +71,7 @@ function companyBlock(config: BusinessConfig): string {
     `COMO FUNCIONA: ${config.offer.howItWorks.join(" → ")}`,
     `MODELO DE RECEITA: ${config.offer.revenueModel}`,
     config.offer.positioning.length > 0 ? `POSICIONAMENTO:\n${config.offer.positioning.map((p) => `- ${p}`).join("\n")}` : "",
+    `REGIÃO DO PÚBLICO: ${config.icp.geography}`,
     `VOCABULÁRIO DO NICHO:\n${jargon}`,
   ]
     .filter(Boolean)
@@ -204,17 +205,18 @@ export const APP_E_VOCABULARIO = [
 ].join("\n");
 
 /** How to write in Chilean Spanish the way the owner would: a Brazilian founder writing to Chilean professionals, friendly and plain. */
-export const ESPANHOL_CHILENO = [
-  "LÍNGUA: espanhol do Chile (español chileno). Escreva a mensagem inteira em espanhol, como um chileno escreveria no Instagram para um profissional que acabou de conhecer: tuteo (tú, nunca vos, nunca usted salvo se a pessoa usar), frases curtas, '¡' e '¿' no começo das exclamações e perguntas.",
-  "- Vocabulário do produto: 'app de teleprompter para iPhone' (um aplicativo, não um aparelho), 'guion' e 'guiones' (nunca 'roteiro' nem 'libreto'), 'grabar' um vídeo, 'video' sem acento.",
-  "- Chileno sem caricatura: pode usar '¿te tinca?', 'bacán' com moderação, 'harto' no lugar de 'mucho'. Nunca 'weón', 'cachai', 'po', 'al tiro' nem gíria pesada: quem escreve é brasileiro e não fala assim.",
+/** Spanish for any Spanish-speaking market; the region of the audience (icp.geography, in the company block) sets the local words. */
+export const ESPANHOL = [
+  "LÍNGUA: espanhol. Escreva a mensagem inteira em espanhol latino-americano natural, como uma pessoa escreve no Instagram (não uma empresa): tuteo (tú; usted ou vos só se a pessoa usar), frases curtas, '¡' e '¿' no começo das exclamações e perguntas.",
   "- Nada de português misturado ('você', 'obrigado', 'legal', 'testar'): é 'tú', 'gracias', 'probar'.",
-  "- Profissões como se diz no Chile: kinesiólogo (não fisioterapeuta), corredor de propiedades (não corretor), odontólogo ou dentista, matrona, fonoaudiólogo, contador auditor.",
+  "- Os nomes do produto e dos recursos vêm das AFIRMAÇÕES e do VOCABULÁRIO DO NICHO, traduzidos pelo sentido; nunca invente o nome de um recurso.",
+  "- Use as palavras do país do público (REGIÃO DO PÚBLICO), sem caricatura e sem gíria pesada. No Chile, por exemplo: kinesiólogo (não fisioterapeuta), corredor de propiedades, '¿te tinca?' com moderação; nunca 'weón', 'cachai', 'po'.",
 ].join("\n");
+
 
 function languageLine(lang: Language): string {
   if (lang === "en") return "LÍNGUA: a pessoa publica em inglês. Escreva a mensagem inteira em inglês natural, de uma pessoa (não de uma empresa), com as mesmas regras abaixo; nomes e termos ficam em inglês.";
-  if (lang === "es") return ESPANHOL_CHILENO;
+  if (lang === "es") return ESPANHOL;
   return "LÍNGUA: português do Brasil.";
 }
 
@@ -272,7 +274,7 @@ export function openingPrompt(lead: Lead, variant: Exclude<OpeningVariantConfig,
 
 function replyLanguageLine(lang: Language): string {
   if (lang === "en") return "LÍNGUA: a pessoa escreve em inglês. Responda em inglês natural, de pessoa; o link e os preços em dólar valem para ela.";
-  if (lang === "es") return `${ESPANHOL_CHILENO}\n- Responda sempre em espanhol, mesmo que as instruções e as afirmações abaixo estejam em português: traduza o sentido, sem ampliar.`;
+  if (lang === "es") return `${ESPANHOL}\n- Responda sempre em espanhol, mesmo que as instruções e as afirmações abaixo estejam em português: traduza o sentido, sem ampliar.`;
   return "LÍNGUA: português do Brasil.";
 }
 

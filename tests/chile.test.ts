@@ -131,11 +131,14 @@ describe("Chile: the model writes Chilean Spanish", () => {
     updateLeadFields(db, created.lead.id, { recentPosts: JSON.stringify(CAMILA.recentPosts) });
     return getLead(db, created.lead.id)!;
   }
-  it("asks for Chilean Spanish in the opening and in the replies", () => {
+  it("asks for Spanish with the audience's region in the opening and in the replies", () => {
     const lead = chileanLead();
     expect(leadLanguage(lead, CHILE_CONFIG)).toBe("es");
-    expect(openingPrompt(lead, { style: "honest_peer" }, CHILE_CONFIG).system).toMatch(/espanhol do Chile/);
-    expect(decidePrompt(lead, [], "interested", "first_reply", CHILE_CONFIG).system).toMatch(/Responda sempre em espanhol/);
+    const opening = openingPrompt(lead, { style: "honest_peer" }, CHILE_CONFIG).system;
+    expect(opening).toMatch(/LÍNGUA: espanhol/);
+    const reply = decidePrompt(lead, [], "interested", "first_reply", CHILE_CONFIG).system;
+    expect(reply).toMatch(/Responda sempre em espanhol/);
+    expect(reply).toContain(`REGIÃO DO PÚBLICO: ${CHILE_CONFIG.icp.geography}`);
   });
   it("a profile too short to read falls back to the business's language", () => {
     const db = openTestDatabase();
