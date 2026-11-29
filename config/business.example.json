@@ -121,8 +121,10 @@
   "postComments": {
     "enabled": true,
     "hashtags": [
-      "{{hashtag de profissão do seu público, não do seu produto}}",
-      "{{outra}}"
+      "{{grupo 1, a profissão do seu público (não o seu produto): hashtag}}",
+      "{{grupo 2, um assunto da vida dele (fé, família, dinheiro, ideias): hashtag}}",
+      "{{grupo 3: hashtag}}",
+      "{{grupo 1 de novo: outra hashtag (intercale os grupos, de 20 a 40 no total)}}"
     ],
     "perDay": 5,
     "queriesPerDay": 2,
@@ -137,6 +139,12 @@
       "minComments": 80,
       "maxPostAgeDays": 21,
       "hashtags": []
+    },
+    "light": {
+      "hashtags": [
+        "{{hashtag de humor ou memes na língua do público, ex.: memes}}"
+      ],
+      "perDay": 2
     }
   }
 }

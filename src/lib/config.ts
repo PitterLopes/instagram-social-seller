@@ -143,7 +143,7 @@ const businessSchema = z.object({
   postComments: z
     .object({
       enabled: z.boolean().default(false),
-      /** Where to look for posts; empty: icp.hashtags. Profession hashtags, not the product's (those are competitors and shops). */
+      /** Where to look for posts; empty: icp.hashtags. The audience's profession and life subjects (faith, family, money, ideas), interleaved by group, never the product's (those are competitors and shops). */
       hashtags: z.array(z.string().min(2)).default([]),
       perDay: z.number().int().min(1).max(20).default(5),
       /** Searches a day to find the posts; each search reads a dozen posts, which Instagram counts. */

@@ -43,8 +43,9 @@ Siga esta ordem. Cada passo termina com algo que ela vê funcionando.
 1. **Entenda o negócio antes de tocar em arquivo.** Pergunte, e leia o site dela com o navegador:
    - o que vende, para quem, quanto custa, onde se compra (loja, checkout, WhatsApp);
    - o que ela pode **provar** (preço, prazo, números reais) e o que não pode;
-   - quem decide a compra e **onde esse cliente posta** no Instagram (as hashtags da profissão dele, não do
-     produto);
+   - quem decide a compra e **onde esse cliente circula** no Instagram. Não só a profissão dele: também os assuntos
+     da vida dele (fé, família, dinheiro, ideias, o que ele assiste para relaxar). Nunca as hashtags do produto, que
+     são de concorrentes e lojas. Monte com ela de 5 a 8 grupos de assunto, com 4 a 6 hashtags cada;
    - o tom: quem assina, como fala no direct. Peça **3 ou 4 mensagens reais que ela mandou a clientes**: elas viram
      a persona;
    - se os vídeos dela pedem uma palavra nos comentários ("comenta QUERO") e se já usa outra automação
@@ -63,8 +64,15 @@ Siga esta ordem. Cada passo termina com algo que ela vê funcionando.
 
    Regras do arquivo:
    - em `claims.verified` só o que ela provou; o resto vai em `unverified` (a IA nunca afirma isso);
-   - `postComments.hashtags` são de onde o **cliente** posta;
-   - comece com `postComments.perDay` 3 a 5 e `viral.enabled` false.
+   - `postComments.hashtags` são de onde o **cliente** circula, de 20 a 40, com os grupos **intercalados** na lista
+     (profissão, fé, família, profissão, dinheiro…). A cada dia a IA busca as próximas `queriesPerDay` da lista, e
+     intercalar faz cada dia cobrir assuntos diferentes. Hashtag de nicho estreito dá poucos posts que servem;
+   - `postComments.light` (opcional) leva 2 ou 3 hashtags de humor e memes na língua do público, no máximo 2
+     comentários por dia; tire se o tom dela não combina com humor;
+   - comece com `postComments.perDay` 3 a 5, `queriesPerDay` 2 e `viral.enabled` false. Dá para chegar a 10 por dia
+     depois da primeira semana sem restrição, se ela pedir;
+   - a IA **assiste a cada post** antes de comentar (transcreve o vídeo, lê a imagem) e troca o post que não serve
+     por outro da reserva do dia. Explique isso para ela: é o que faz o comentário falar do que o post disse.
 
    Valide com o carregador: o sistema se recusa a ligar com `{{...}}` sobrando.
 3. **Instale** (`npm install`, `.env` a partir do `.env.example`) e explique para que serve cada chave que ela
@@ -73,6 +81,9 @@ Siga esta ordem. Cada passo termina com algo que ela vê funcionando.
 4. **A chave da OpenRouter:** peça a ela para criar uma chave nova com limite (US$ 20), ou crie pelo navegador
    dela se ela autorizar. **A chave vai do navegador para o `.env` pela área de transferência; nunca passe pelo
    chat, nunca a repita, e limpe a área de transferência depois.** Valide a chave com uma chamada sem custo.
+   Diga quanto ela vai gastar: no primeiro negócio, com 10 comentários por dia e umas 40 conversas por mês, a IA
+   custou perto de US$ 0,18 por dia, uns US$ 5,50 por mês (a tabela está no README). O limite de US$ 20 é o teto;
+   ao chegar nele o sistema pausa sozinho.
 5. **O Chrome dedicado:** `scripts/chrome-debug.sh` (ou `.ps1`), com `CHROME_HEADLESS=false` na primeira vez.
    - Peça a ela para entrar no Instagram do negócio nessa janela. **Você nunca digita senha de ninguém, em lugar
      nenhum.**
@@ -111,6 +122,8 @@ Siga esta ordem. Cada passo termina com algo que ela vê funcionando.
 10. **No primeiro dia real, fique olhando** o log do worker (`logs/launchd-worker.log`) e o painel: o primeiro
     comentário, a primeira resposta, as exceções. É aí que aparecem os casos novos do Instagram e da Meta. Trate
     cada um no código, com teste, e registre num diário `docs/piloto-AAAA-MM.md` da pessoa, que fica fora do git.
+    Se o dia não fecha a cota de comentários, leia por que os posts foram pulados (no log e no registro do painel)
+    e troque as hashtags que só trazem post sem conversa, loja ou concorrente.
 
 ## Regras que não se negociam
 

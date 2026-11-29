@@ -56,9 +56,11 @@ worker.
 Cada parte se enciende y se apaga por separado; el comentario de cada campo en `src/lib/config.ts` explica los
 detalles.
 
-- **`postComments`:** comentarios en posts recientes de tu público, encontrados por los `hashtags` (los de la
-  **profesión** de quien compra, nunca los de tu producto). Cada comentario se escribe para ese post, con tu voz, sin
-  vender, sin link y sin el nombre del producto: quien lo lee abre tu perfil por curiosidad.
+- **`postComments`:** comentarios en posts recientes de tu público, encontrados por los `hashtags`: los de la
+  **profesión** de quien compra y los de los temas de su vida (fe, familia, dinero, ideas), nunca los de tu producto.
+  Usa de 20 a 40, con los grupos de temas intercalados en la lista: cada día busca los siguientes, y así cubre temas
+  distintos. Cada comentario se escribe para ese post, con tu voz, sin vender, sin link y sin el nombre del producto:
+  quien lo lee abre tu perfil por curiosidad.
   - `perDay`: empieza con 3 a 5;
   - `viral`: videos con mucha conversación, donde el comentario atrae respuestas. Enciéndelo después de la primera
     semana.

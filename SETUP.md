@@ -53,8 +53,10 @@ Troque todos os `{{...}}`: o sistema se recusa a ligar enquanto houver um. Depoi
 
 Cada parte liga e desliga sozinha; o comentário de cada campo em `src/lib/config.ts` explica os detalhes.
 
-- **`postComments`:** comentários em posts recentes do seu público, achados pelas `hashtags` (as da
-  **profissão** de quem compra, nunca as do seu produto). Cada comentário é escrito para aquele post, na sua voz,
+- **`postComments`:** comentários em posts recentes do seu público, achados pelas `hashtags`: as da **profissão**
+  de quem compra e as dos assuntos da vida dele (fé, família, dinheiro, ideias), nunca as do seu produto. Use de 20
+  a 40, com os grupos de assunto intercalados na lista: cada dia busca as próximas, e assim cobre assuntos
+  diferentes. Cada comentário é escrito para aquele post, na sua voz,
   sem vender, sem link e sem o nome do produto: quem lê abre o seu perfil por curiosidade.
   - `perDay`: comece com 3 a 5;
   - `viral`: vídeos com conversa grande, onde o comentário puxa respostas. Ligue depois da primeira semana.

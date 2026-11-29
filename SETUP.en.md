@@ -53,9 +53,11 @@ Replace every `{{...}}`: the system refuses to start while any is left. After ed
 
 Each part turns on and off on its own; the comment on each field in `src/lib/config.ts` explains the details.
 
-- **`postComments`:** comments on recent posts from your audience, found through the `hashtags` (those of your
-  buyer's **profession**, never those of your product). Each comment is written for that post, in your voice,
-  without selling, without a link and without the product name: readers open your profile out of curiosity.
+- **`postComments`:** comments on recent posts from your audience, found through the `hashtags`: those of your
+  buyer's **profession** and those of the subjects of their life (faith, family, money, ideas), never those of your
+  product. Use 20 to 40, with the subject groups interleaved in the list: each day searches the next ones, so it
+  covers different subjects. Each comment is written for that post, in your voice, without selling, without a link
+  and without the product name: readers open your profile out of curiosity.
   - `perDay`: start with 3 to 5;
   - `viral`: videos with a big conversation, where the comment draws replies. Turn it on after the first week.
   - `light`: humor and meme hashtags, with their own daily limit (`perDay`, 2 by default).
