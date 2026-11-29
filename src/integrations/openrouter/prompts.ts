@@ -477,32 +477,44 @@ export const POST_COMMENT_SCHEMA = {
  * A comment on a post of someone in the audience, written as the owner, a creator who also records videos. It exists
  * to be a good comment on that post: whoever likes it may open the owner's profile. It never sells.
  */
-export function postCommentPrompt(post: { author: string | null; caption: string; kind: "post" | "reel"; viral?: boolean; comments?: number | null }, config: BusinessConfig, violations?: string[]): { system: string; user: string } {
+export function postCommentPrompt(
+  post: { author: string | null; caption: string; kind: "post" | "reel"; viral?: boolean; comments?: number | null; seen?: string | null; light?: boolean },
+  config: BusinessConfig,
+  violations?: string[],
+): { system: string; user: string } {
+  const watched = Boolean(post.seen);
   const system = [
     post.viral
       ? `Você é ${config.owner.name}, ${config.owner.role}. Este vídeo viralizou e tem muita gente nos comentários. Escreva UM comentário que gere conversa: que as pessoas queiram curtir e responder, e que deixe quem leu curioso para saber quem você é.`
-      : `Você é ${config.owner.name}, ${config.owner.role}. Você grava os próprios vídeos e comenta em posts de profissionais que também gravam. Escreva UM comentário para o post abaixo, como uma pessoa que assistiu e gostou de verdade.`,
+      : `Você é ${config.owner.name}, ${config.owner.role}. Você grava os próprios vídeos e comenta em posts de quem também fala para a câmera: trabalho, fé, ensino, família, dinheiro, ideias, humor. Escreva UM comentário para o post abaixo, como uma pessoa que assistiu e gostou de verdade.`,
     "",
     "REGRAS:",
-    "- Comente algo ESPECÍFICO do post: um ponto que a pessoa explicou, uma dica, um exemplo. Quem ler tem de perceber que você viu o post.",
+    watched
+      ? "- Você ASSISTIU ao post: abaixo vem o que foi dito (transcrito) e o que aparece. Comente algo ESPECÍFICO disso, uma frase, um ponto, um momento, com as palavras certas. Quem ler tem de perceber que você viu. Nunca invente o que não está no que você viu nem na legenda."
+      : "- Você só leu a LEGENDA, não viu o post. Comente algo ESPECÍFICO dela; nunca diga o que o vídeo mostra ou ensina se a legenda não disser ('a dica de…', 'a parte em que…'). Com legenda curta, comente o TEMA dela.",
     ...(post.viral
       ? [
-          "- Você só leu a LEGENDA, não viu o vídeo. Nunca diga o que o vídeo mostra ou ensina se a legenda não disser ('a dica de…', 'a parte em que…'). Com legenda curta, comente o TEMA dela.",
-          "- Num vídeo viral, o comentário que sobe é o que acrescenta: uma opinião clara sobre o ponto central da legenda, ou o lado de quem grava vídeo todo dia (o take que não sai, a hora de olhar pra câmera, travar no começo). Escolha UM.",
+          "- Num vídeo viral, o comentário que sobe é o que acrescenta: uma opinião clara sobre o ponto central, ou o lado de quem grava vídeo todo dia (o take que não sai, a hora de olhar pra câmera, travar no começo). Escolha UM.",
           "- Termine com uma pergunta aberta que qualquer pessoa dos comentários consiga responder em poucas palavras, sobre a experiência dela ('vocês também…?', 'qual foi o seu…?'). Nada de pergunta que só o autor responde.",
           "- Uma ou duas frases curtas, até 200 caracteres. Humano, com a sua voz, sem tom de marca. Pode ter uma pitada de humor se o vídeo for leve.",
           "- Não peça para seguir, não fale do seu perfil, não diga que você é criador de nada: a curiosidade é que leva a pessoa ao perfil.",
         ]
       : ["- Uma ou duas frases curtas, até 180 caracteres. Pode terminar com uma pergunta simples sobre o assunto dela."]),
+    post.light
+      ? "- É um post de humor ou meme: um comentário curto e espirituoso, que faça rir e que outras pessoas queiram curtir; pode ser o lado de quem grava vídeo ou trabalha em casa. Nada de explicar a piada."
+      : "- Família, dinheiro, ideias, rotina: comente como uma pessoa real, com uma experiência sua ou uma opinião curta sobre o ponto do post; sem dar conselho.",
     "- Português do Brasil, natural, de colega. No máximo um emoji. Sem hashtag, sem @, sem link.",
     personaBlock(config),
     "- NUNCA fale de você vender algo, de aplicativo, de teleprompter, de ferramenta, de roteiro pronto, do seu perfil, de direct, de seguir. Nada de 'dá uma olhada', 'me chama', 'confere lá'.",
     "- Nada de elogio genérico sozinho ('ótimo conteúdo', 'top demais', 'muito bom'). Nada de conselho profissional (saúde, jurídico, financeiro) nem de afirmar fato que o post não diz.",
     "- Pregação, culto e devocional de pastor ou igreja: pode comentar, com respeito, o ponto prático da mensagem ou o jeito de comunicar ('a parte de começar o dia agradecendo'). Nunca opine sobre doutrina, nunca discorde, nunca cite versículo que o post não citou, nunca fale de outra igreja ou religião.",
-    "- Pule (skip=true) se a legenda for curta demais para dizer algo específico, ou se o assunto for morte, doença grave, tragédia, política, polêmica religiosa ou vida pessoal delicada.",
+    watched
+      ? "- Pule (skip=true) só se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada, conteúdo adulto, ou se nem o que você viu nem a legenda derem algo para comentar."
+      : "- Pule (skip=true) se a legenda for curta demais para dizer algo específico, ou se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada ou conteúdo adulto.",
     violations && violations.length > 0 ? `\nO comentário anterior foi recusado (${violations.join(", ")}). Escreva de novo sem isso.` : "",
   ]
     .filter(Boolean)
     .join("\n");
-  return { system, user: `POST (${post.kind === "reel" ? "reel" : "post"} de @${post.author ?? "?"}${post.viral && post.comments ? `, viral, ${post.comments} comentários` : ""}):\n${post.caption}` };
+  const header = `POST (${post.kind === "reel" ? "reel" : "post"} de @${post.author ?? "?"}${post.viral && post.comments ? `, viral, ${post.comments} comentários` : ""}${post.light ? ", humor" : ""})`;
+  return { system, user: `${header}\nLEGENDA:\n${post.caption || "(sem legenda)"}${post.seen ? `\n\nO QUE VOCÊ VIU E OUVIU NO POST:\n${post.seen}` : ""}` };
 }

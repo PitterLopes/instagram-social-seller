@@ -51,7 +51,8 @@ export interface InstagramBrowser {
   commentOnPost(url: string, text: string, options: SendOptions): Promise<CommentOutcome>;
 }
 
-export type PostForComment = { url: string; kind: "post" | "reel"; author: string | null; caption: string; postedAt: string | null; alreadyCommented: boolean };
+/** videoUrl: the post's playable mp4 when the page exposes one; imageUrl: its picture or cover (og:image). Both let the AI see it. */
+export type PostForComment = { url: string; kind: "post" | "reel"; author: string | null; caption: string; postedAt: string | null; alreadyCommented: boolean; imageUrl?: string | null; videoUrl?: string | null };
 export type CommentOutcome = { status: "posted"; postedAt: string } | { status: "dry_run"; typedChars: number } | { status: "failed"; error: string; artifacts?: FailureArtifacts };
 
 /** Instagram showed a restriction, a challenge or logged the operator out. The worker pauses on it. */

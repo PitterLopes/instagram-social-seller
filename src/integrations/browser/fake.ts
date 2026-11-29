@@ -11,7 +11,7 @@ export type FakeBrowserOptions = {
   viralComments?: Record<string, number>;
   loggedIn?: boolean;
   /** Posts by URL for the comment outreach: caption, author, date. */
-  posts?: Record<string, { author: string; caption: string; postedAt?: string; alreadyCommented?: boolean }>;
+  posts?: Record<string, { author: string; caption: string; postedAt?: string; alreadyCommented?: boolean; imageUrl?: string; videoUrl?: string }>;
   /** The account's own followers, newest first. */
   followers?: Array<{ username: string; fullName?: string | null }>;
   unavailable?: boolean;
@@ -48,7 +48,7 @@ export class FakeInstagramBrowser implements InstagramBrowser {
 
   async readPostForComment(url: string, kind: "post" | "reel", _jobId: string): Promise<PostForComment | null> {
     const p = this.options.posts?.[url];
-    return p ? { url, kind, author: p.author, caption: p.caption, postedAt: p.postedAt ?? new Date().toISOString(), alreadyCommented: p.alreadyCommented ?? false } : null;
+    return p ? { url, kind, author: p.author, caption: p.caption, postedAt: p.postedAt ?? new Date().toISOString(), alreadyCommented: p.alreadyCommented ?? false, imageUrl: p.imageUrl ?? null, videoUrl: p.videoUrl ?? null } : null;
   }
 
   async commentOnPost(url: string, text: string, options: SendOptions): Promise<CommentOutcome> {

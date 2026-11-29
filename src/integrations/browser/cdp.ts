@@ -519,14 +519,34 @@ export class RealInstagramBrowser implements InstagramBrowser {
 
   async readPostForComment(url: string, kind: "post" | "reel", jobId: string): Promise<PostForComment | null> {
     return this.withPage(jobId, async (page) => {
-      const post = await this.readPost(page, { url, kind });
-      if (!post) return null;
-      const description = (await page.locator('meta[property="og:description"]').getAttribute("content").catch(() => null)) ?? "";
-      const author = parseOgAuthorAndDate(description).username;
-      const me = await this.loggedInUsername(page);
-      // Our handle as a link inside the comments means we already wrote there.
-      const handles = me ? await page.locator(`a[href="/${me}/"]`).count() : 0;
-      return { url, kind, author, caption: post.caption, postedAt: post.postedAt, alreadyCommented: handles > 1 };
+      // The page loads the post's data (with the playable video) as JSON: listen while it opens, so the AI can watch it.
+      const videos: string[] = [];
+      const onResponse = async (response: { url(): string; headers(): Record<string, string>; text(): Promise<string> }) => {
+        try {
+          const type = response.headers()["content-type"] ?? "";
+          if (!/json|javascript|text\/html/.test(type) && !/graphql|\/api\/v1\//.test(response.url())) return;
+          videos.push(...extractVideoUrls(await response.text()));
+        } catch {
+          // a response that cannot be read is simply not used
+        }
+      };
+      page.on("response", onResponse);
+      try {
+        const post = await this.readPost(page, { url, kind });
+        if (!post) return null;
+        const description = (await page.locator('meta[property="og:description"]').getAttribute("content").catch(() => null)) ?? "";
+        const author = parseOgAuthorAndDate(description).username;
+        const me = await this.loggedInUsername(page);
+        // Our handle as a link inside the comments means we already wrote there.
+        const handles = me ? await page.locator(`a[href="/${me}/"]`).count() : 0;
+        const imageUrl = (await page.locator('meta[property="og:image"]').getAttribute("content").catch(() => null)) || null;
+        videos.push(...extractVideoUrls(await page.content().catch(() => "")));
+        const src = await page.locator("video").first().getAttribute("src", { timeout: 1500 }).catch(() => null);
+        if (src && /^https?:/.test(src)) videos.push(src);
+        return { url, kind, author, caption: post.caption, postedAt: post.postedAt, alreadyCommented: handles > 1, imageUrl, videoUrl: videos[0] ?? null };
+      } finally {
+        page.off("response", onResponse);
+      }
     });
   }
 
@@ -689,6 +709,18 @@ export function extractCaption(description: string, title: string): string | nul
 }
 
 /** The author and the date from `… - username no June 15, 2026` (or `on`). */
+/**
+ * The playable mp4 of a post, from the JSON the page loads ("video_versions": [{"url": …}] or "video_url"). The
+ * streaming segments (bytestart/byteend) are video-only and are left out.
+ */
+export function extractVideoUrls(text: string): string[] {
+  const found: string[] = [];
+  const clean = (u: string) => u.replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(/&amp;/g, "&");
+  for (const m of text.matchAll(/"video_versions"\s*:\s*\[\s*\{[^\]]*?"url"\s*:\s*"([^"]+)"/g)) found.push(clean(m[1]!));
+  for (const m of text.matchAll(/"video_url"\s*:\s*"([^"]+)"/g)) found.push(clean(m[1]!));
+  return [...new Set(found)].filter((u) => /^https:\/\//.test(u) && !/bytestart|byteend/.test(u));
+}
+
 /** "1.234 curtidas, 56 comentários - …" or "1,234 likes, 56 comments - …": the numbers before the author. */
 export function parseOgEngagement(description: string): { likes: number | null; comments: number | null } {
   const toNumber = (raw: string): number | null => {

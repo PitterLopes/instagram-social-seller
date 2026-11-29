@@ -171,6 +171,16 @@ const businessSchema = z.object({
           hashtags: z.array(z.string().min(2)).default([]),
         })
         .optional(),
+      /**
+       * Humor and memes, where everyone passes: searched once a day, at most `perDay` comments, short and witty, never
+       * selling. Off when absent.
+       */
+      light: z
+        .object({
+          hashtags: z.array(z.string().min(2)).default([]),
+          perDay: z.number().int().min(1).max(5).default(2),
+        })
+        .optional(),
     })
     .optional(),
   /** A welcome DM, by the browser, to whoever starts following the account. */

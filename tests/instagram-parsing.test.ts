@@ -26,3 +26,11 @@ describe("Instagram page parsing (strings seen live on 2026-10-12)", () => {
     expect(extractBio(["Dra. Ana Lima", "dra.ana.sorriso", "180 publicações", "Dentista · CRO-SP 12345", "Agende pelo link", "Seguir", "Mensagem"], "dra.ana.sorriso", "Dra. Ana Lima")).toBe("Dentista · CRO-SP 12345\nAgende pelo link");
   });
 });
+
+describe("the playable video of a post", () => {
+  it("comes from the JSON the page loads, unescaped, without streaming segments", async () => {
+    const { extractVideoUrls } = await import("@/integrations/browser/cdp");
+    const json = String.raw`{"items":[{"video_versions":[{"type":101,"url":"https:\/\/scontent.cdninstagram.com\/v\/t50.mp4?a=1&b=2","width":720}],"video_url":"https://x.cdninstagram.com/seg.mp4?bytestart=0&byteend=9"}]}`;
+    expect(extractVideoUrls(json)).toEqual(["https://scontent.cdninstagram.com/v/t50.mp4?a=1&b=2"]);
+  });
+});

@@ -124,4 +124,45 @@ describe("what the comments never touch", () => {
     const { postCommentPrompt } = await import("@/integrations/openrouter/prompts");
     expect(postCommentPrompt({ author: "x", caption: "5 minutos que mudam", kind: "reel", viral: true, comments: 900 }, TEST_CONFIG).system).toContain("só leu a LEGENDA");
   });
+
+  describe("every slot gets a comment", () => {
+    const OTHER = "https://www.instagram.com/reel/other/";
+    function withPosts(ai: CannedAi, posts: Record<string, { author: string; caption: string; videoUrl?: string }>, aiCalls?: Array<{ purpose: string; body: Record<string, unknown> }>) {
+      const built = buildContext({ config: CONFIG, ai, aiCalls, env: { POST_COMMENTS_ENABLED: false, BROWSER_SEND_ENABLED: true } as never, browser: { posts } as never });
+      setSetting(built.db, "browser.sendEnabled", true);
+      return built;
+    }
+    const day = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+    it("a post that does not work is replaced at once by the next one in the day's reserve", async () => {
+      const { ctx, db } = withPosts({ postComment: { comment: GOOD } }, { [OTHER]: { author: "outra.pessoa", caption: "Três jeitos de organizar a semana antes de gravar." } });
+      setSetting(db, "postComments.reserve", { day: day(), items: [{ url: OTHER, kind: "reel", author: "outra.pessoa", query: "#dicasjuridicas" }] });
+      const result = await commentOnPost(job("comment_on_post", { ...target, url: "https://www.instagram.com/reel/gone/" }), ctx);
+      expect(result).toMatchObject({ note: expect.stringContaining("rehearsed") });
+      const outcomes = db.select().from(auditLog).all().filter((r) => r.action.startsWith("post_comment")).map((r) => JSON.parse(r.details!).outcome);
+      expect(outcomes).toEqual(["unreadable", "dry_run"]);
+    });
+
+    it("with the reserve empty and the day short of its goal, it searches for more, at most three times a day", async () => {
+      const { ctx, db } = withPosts({ postComment: { comment: GOOD } }, {});
+      for (let i = 0; i < 5; i += 1) await commentOnPost(job("comment_on_post", { ...target, url: `https://www.instagram.com/reel/gone${i}/` }), ctx);
+      const topups = db.select().from(jobs).where(eq(jobs.type, "plan_post_comments")).all().map((j) => JSON.parse(j.payload).topup);
+      expect(topups).toEqual([1, 2, 3]);
+    });
+
+    it("the video is watched first: what was said reaches the comment writer", async () => {
+      const calls: Array<{ purpose: string; body: Record<string, unknown> }> = [];
+      const { ctx } = withPosts({ postComment: { comment: GOOD }, media: "Vídeo: a pregadora diz que Deus não desperdiça deserto." }, { [URL]: { author: "pregadora", caption: "🙏🔥", videoUrl: "https://cdn.example/v.mp4" } }, calls);
+      const original = globalThis.fetch;
+      globalThis.fetch = (async () => new Response(new Uint8Array(Buffer.from("mp4-bytes")), { status: 200, headers: { "content-type": "video/mp4" } })) as typeof fetch;
+      try {
+        await commentOnPost(job("comment_on_post", target), ctx);
+      } finally {
+        globalThis.fetch = original;
+      }
+      const writer = calls.filter((c) => c.purpose === "post_comment").at(-1)!.body;
+      expect(JSON.stringify(writer.messages)).toContain("Deus não desperdiça deserto");
+      expect(JSON.stringify(writer.messages)).toContain("Você ASSISTIU ao post");
+    });
+  });
 });

@@ -88,6 +88,50 @@ async function describeOne(item: InboundMedia, deps: MediaDeps): Promise<string>
   }
 }
 
+const POST_SYSTEM = [
+  "Você assiste a um post público do Instagram para quem vai escrever um comentário nele. Em português, até 900 caracteres.",
+  "- Vídeo com fala: transcreva o que a pessoa diz. Se for longo, resuma, mas mantenha as frases marcantes com as palavras dela.",
+  "- Diga o que aparece: quem fala, onde, o texto escrito na tela ou na capa, e o tom (sério, emocionante, engraçado, meme).",
+  "- Imagem: leia todo texto visível e diga o que ela mostra.",
+  "- Não invente nem julgue. Se não der para entender, diga isso.",
+].join("\n");
+
+/**
+ * What a public post says and shows, for the comment writer: the video transcribed and described (or, without a
+ * playable video, the picture or cover read). Null when neither could be opened; never throws.
+ */
+export async function watchPost(post: { videoUrl?: string | null; imageUrl?: string | null; caption: string }, deps: MediaDeps): Promise<string | null> {
+  const tries: Array<{ type: "video" | "image"; url: string }> = [];
+  if (post.videoUrl) tries.push({ type: "video", url: post.videoUrl });
+  if (post.imageUrl) tries.push({ type: "image", url: post.imageUrl });
+  for (const item of tries) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prospector-post-"));
+    try {
+      const file = await download(item.url, path.join(dir, "in"), deps);
+      if (!file) continue;
+      const prepared = await prepare(item.type, file, dir, deps);
+      if (!prepared) continue;
+      const result = await deps.ai.call<{ description: string }>({
+        purpose: "post_media",
+        tier: "media",
+        system: POST_SYSTEM,
+        user: `Post (${item.type === "video" ? "vídeo" : "imagem"}). Legenda: "${post.caption.slice(0, 500)}". Descreva e transcreva.`,
+        attachments: [prepared],
+        schema: MEDIA_SCHEMA,
+        maxTokens: 2000,
+        temperature: 0.2,
+      });
+      const seen = result.json.description.replace(/\s+/g, " ").trim().slice(0, 1000);
+      if (seen) return `${item.type === "video" ? "Vídeo" : "Imagem"}: ${seen}`;
+    } catch (error: unknown) {
+      log.warn("could not watch a post", { type: item.type, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return null;
+}
+
 async function download(url: string, target: string, deps: MediaDeps): Promise<{ path: string; mime: string } | null> {
   const res = await (deps.fetchImpl ?? fetch)(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
   if (!res || !res.ok) return null;
