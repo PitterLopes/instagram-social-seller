@@ -58,6 +58,10 @@ Each part turns on and off on its own; the comment on each field in `src/lib/con
   without selling, without a link and without the product name: readers open your profile out of curiosity.
   - `perDay`: start with 3 to 5;
   - `viral`: videos with a big conversation, where the comment draws replies. Turn it on after the first week.
+  - `light`: humor and meme hashtags, with their own daily limit (`perDay`, 2 by default).
+  - Before writing, the AI watches the post: the video is transcribed and the picture read by the media model
+    (`OPENROUTER_MODEL_MEDIA`). If a post doesn't work, the next one from the day's reserve takes the same time slot;
+    if the reserve runs out and comments are still missing, it runs up to 3 extra searches that day.
 - **`comments`:** people who comment on **your** posts.
   - `linkKeywords`: the word your videos ask for ("comment WANT") gets `dmInterest`, with the link;
   - people who ask about the price get `dmPrice`;

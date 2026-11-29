@@ -5,8 +5,10 @@
 Um sistema que roda no seu computador e faz o trabalho de um social seller (e de um SDR) no Instagram do seu
 negócio, no seu tom de voz, 24 horas por dia:
 
-- **Atrai:** comenta todo dia em posts recentes do seu público (e em vídeos virais do assunto), com um comentário
-  escrito para aquele post, que faz quem lê abrir o seu perfil. Nunca vende ali.
+- **Atrai:** faz 10 comentários por dia (você escolhe quantos) em posts recentes de onde o seu público circula:
+  profissão, fé, família, dinheiro, ideias e até memes. Antes de escrever, **assiste ao vídeo** (transcreve a fala e
+  lê a tela) e comenta o que foi dito, de um jeito que faz quem lê abrir o seu perfil. Nunca vende ali. Se um post
+  não serve, outro da reserva entra no lugar.
 - **Recebe:** responde quem comenta nos seus posts (em público e no direct, com o link), e manda boas-vindas para
   quem começa a seguir.
 - **Conversa:** responde o direct em minutos, entende foto, print, áudio e vídeo, tira dúvida com a sua base de
@@ -68,6 +70,33 @@ cp config/knowledge.example.md config/knowledge.md
 Preencha os dois arquivos de `config/` (o sistema se recusa a ligar enquanto houver um `{{...}}`), a chave da
 OpenRouter no `.env`, abra o Chrome dedicado (`scripts/chrome-debug.sh`), configure a Meta (seção 5 do SETUP) e
 rode `npm run dev`. O painel abre em http://localhost:3100, em modo simulação.
+
+## As IAs que ele usa, e quanto custa
+
+Tudo passa pela [OpenRouter](https://openrouter.ai), com uma chave só e um teto de gasto por mês
+(`OPENROUTER_MONTHLY_BUDGET_USD`, US$ 20 por padrão: ao chegar nele, o sistema pausa sozinho). Três modelos, cada
+um no que faz melhor:
+
+| Modelo | Para quê | Variável no `.env` |
+|---|---|---|
+| DeepSeek V4 Pro | escrever as respostas do direct, os comentários e os lembretes | `OPENROUTER_MODEL` |
+| DeepSeek V4.1 Flash | entender rápido o que a pessoa quis dizer | `OPENROUTER_MODEL_FAST` |
+| Gemini 3.8 Flash | assistir e transcrever vídeos, ouvir áudios, ler fotos e prints | `OPENROUTER_MODEL_MEDIA` |
+
+**Custo real**, medido no primeiro negócio que usa o sistema (novembro de 2026). O volume: 10 comentários por dia em
+posts do público, uns 40 conversas no direct por mês e todo comentário nos próprios posts respondido.
+
+| O que a IA faz | Custo por uso | Por dia | Por mês |
+|---|---|---|---|
+| Conversar no direct (entender, responder, lembrar) | ~US$ 0,008 por resposta | US$ 0,10 | US$ 2,90 |
+| Responder comentários nos seus posts | ~US$ 0,009 | US$ 0,02 | US$ 0,55 |
+| Assistir ao post antes de comentar (transcrever o vídeo) | ~US$ 0,004 | US$ 0,05 | US$ 1,40 |
+| Escrever o comentário em posts do público | ~US$ 0,0015 | US$ 0,02 | US$ 0,60 |
+| Ver fotos, áudios e vídeos que chegam no direct | ~US$ 0,001 | menos de US$ 0,01 | US$ 0,06 |
+| **Total** | | **~US$ 0,18 (R$ 1)** | **~US$ 5,50 (R$ 30)** |
+
+O custo cresce com o volume de conversas: o dobro de conversas, perto do dobro do custo da primeira linha. O painel
+mostra o gasto do mês em reais e em dólar, por finalidade, na página "Custos".
 
 ## O que protege a sua conta e os seus clientes
 

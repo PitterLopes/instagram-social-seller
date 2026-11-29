@@ -58,6 +58,10 @@ Cada parte liga e desliga sozinha; o comentário de cada campo em `src/lib/confi
   sem vender, sem link e sem o nome do produto: quem lê abre o seu perfil por curiosidade.
   - `perDay`: comece com 3 a 5;
   - `viral`: vídeos com conversa grande, onde o comentário puxa respostas. Ligue depois da primeira semana.
+  - `light`: hashtags de humor e memes, com um limite próprio por dia (`perDay`, 2 por padrão).
+  - Antes de escrever, a IA assiste ao post: o vídeo é transcrito e a imagem lida pelo modelo de mídia
+    (`OPENROUTER_MODEL_MEDIA`). Se um post não serve, o próximo da reserva do dia entra no mesmo horário; se a
+    reserva acaba e falta comentário, ela faz até 3 buscas extras no dia.
 - **`comments`:** quem comenta nos **seus** posts.
   - `linkKeywords`: a palavra que os seus vídeos pedem ("comenta QUERO") recebe `dmInterest`, com o link;
   - quem pergunta o preço recebe `dmPrice`;

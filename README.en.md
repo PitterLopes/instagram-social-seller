@@ -5,8 +5,10 @@
 A system that runs on your computer and does the work of a social seller (and an SDR) on your business's
 Instagram, in your tone of voice, 24 hours a day:
 
-- **Attracts:** every day it comments on recent posts from your audience (and on viral videos about your topic),
-  with a comment written for that post, one that makes readers open your profile. It never sells there.
+- **Attracts:** it leaves 10 comments a day (you choose how many) on recent posts where your audience hangs out:
+  their profession, faith, family, money, ideas, even memes. Before writing, it **watches the video** (transcribes the
+  speech and reads the screen) and comments on what was said, in a way that makes readers open your profile. It never
+  sells there. If a post doesn't work, another one from the reserve takes its place.
 - **Welcomes:** it replies to people who comment on your posts (in public and in a DM, with the link), and sends
   a welcome message to new followers.
 - **Talks:** it answers DMs within minutes, understands photos, screenshots, audio and video, answers questions
@@ -68,6 +70,33 @@ cp config/knowledge.example.md config/knowledge.md
 Fill in the two files in `config/` (the system refuses to start while any `{{...}}` is left), put the OpenRouter
 key in `.env`, open the dedicated Chrome (`scripts/chrome-debug.sh`), set up Meta (section 5 of SETUP) and run
 `npm run dev`. The dashboard opens at http://localhost:3100, in simulation mode.
+
+## The AIs it uses, and what they cost
+
+Everything goes through [OpenRouter](https://openrouter.ai), with a single key and a monthly spending cap
+(`OPENROUTER_MONTHLY_BUDGET_USD`, US$20 by default: when it is reached, the system pauses itself). Three models, each
+doing what it does best:
+
+| Model | What for | `.env` variable |
+|---|---|---|
+| DeepSeek V4 Pro | writing DM replies, comments and reminders | `OPENROUTER_MODEL` |
+| DeepSeek V4.1 Flash | quickly understanding what the person meant | `OPENROUTER_MODEL_FAST` |
+| Gemini 3.8 Flash | watching and transcribing videos, listening to audio, reading photos and screenshots | `OPENROUTER_MODEL_MEDIA` |
+
+**Real cost**, measured at the first business using the system (November 2026). The volume: 10 comments a day on
+audience posts, about 40 DM conversations a month, and every comment on its own posts answered.
+
+| What the AI does | Cost per use | Per day | Per month |
+|---|---|---|---|
+| Talking in the DMs (understand, reply, follow up) | ~US$0.008 per reply | US$0.10 | US$2.90 |
+| Answering comments on your posts | ~US$0.009 | US$0.02 | US$0.55 |
+| Watching the post before commenting (transcribing the video) | ~US$0.004 | US$0.05 | US$1.40 |
+| Writing the comment on audience posts | ~US$0.0015 | US$0.02 | US$0.60 |
+| Seeing photos, audio and video sent in the DMs | ~US$0.001 | under US$0.01 | US$0.06 |
+| **Total** | | **~US$0.18** | **~US$5.50** |
+
+Cost grows with the number of conversations: twice the conversations, close to twice the first line. The panel shows
+the month's spend in reais and dollars, by purpose, on the "Custos" ("Costs") page.
 
 ## What protects your account and your customers
 

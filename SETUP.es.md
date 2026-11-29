@@ -62,6 +62,10 @@ detalles.
   - `perDay`: empieza con 3 a 5;
   - `viral`: videos con mucha conversación, donde el comentario atrae respuestas. Enciéndelo después de la primera
     semana.
+  - `light`: hashtags de humor y memes, con su propio límite diario (`perDay`, 2 por defecto).
+  - Antes de escribir, la IA ve el post: el modelo de medios (`OPENROUTER_MODEL_MEDIA`) transcribe el video y lee la
+    imagen. Si un post no sirve, el siguiente de la reserva del día toma el mismo horario; si la reserva se acaba y
+    faltan comentarios, hace hasta 3 búsquedas extra ese día.
 - **`comments`:** quien comenta en **tus** posts.
   - `linkKeywords`: la palabra que piden tus videos ("comenta QUIERO") recibe `dmInterest`, con el link;
   - quien pregunta el precio recibe `dmPrice`;

@@ -5,8 +5,10 @@
 Un sistema que corre en tu computador y hace el trabajo de un social seller (y de un SDR) en el Instagram de tu
 negocio, con tu tono de voz, las 24 horas del día:
 
-- **Atrae:** comenta todos los días en posts recientes de tu público (y en videos virales del tema), con un comentario
-  escrito para ese post, que hace que quien lo lee abra tu perfil. Nunca vende ahí.
+- **Atrae:** deja 10 comentarios al día (tú eliges cuántos) en posts recientes de donde circula tu público:
+  profesión, fe, familia, dinero, ideas y hasta memes. Antes de escribir, **ve el video** (transcribe lo que se dice y
+  lee la pantalla) y comenta lo que se dijo, de un modo que hace que quien lo lee abra tu perfil. Nunca vende ahí. Si
+  un post no sirve, otro de la reserva toma su lugar.
 - **Recibe:** responde a quien comenta en tus posts (en público y por mensaje directo, con el link), y da la
   bienvenida a quien empieza a seguirte.
 - **Conversa:** responde los mensajes directos en minutos, entiende fotos, capturas, audios y videos, resuelve dudas
@@ -68,6 +70,34 @@ cp config/knowledge.example.md config/knowledge.md
 Completa los dos archivos de `config/` (el sistema se niega a encender mientras quede un `{{...}}`), pon la clave de
 OpenRouter en el `.env`, abre el Chrome dedicado (`scripts/chrome-debug.sh`), configura Meta (sección 5 del SETUP) y
 corre `npm run dev`. El panel se abre en http://localhost:3100, en modo simulación.
+
+## Las IAs que usa, y cuánto cuesta
+
+Todo pasa por [OpenRouter](https://openrouter.ai), con una sola clave y un tope de gasto mensual
+(`OPENROUTER_MONTHLY_BUDGET_USD`, US$ 20 por defecto: al llegar a él, el sistema se pausa solo). Tres modelos, cada
+uno en lo que hace mejor:
+
+| Modelo | Para qué | Variable del `.env` |
+|---|---|---|
+| DeepSeek V4 Pro | escribir las respuestas por mensaje directo, los comentarios y los recordatorios | `OPENROUTER_MODEL` |
+| DeepSeek V4.1 Flash | entender rápido lo que la persona quiso decir | `OPENROUTER_MODEL_FAST` |
+| Gemini 3.8 Flash | ver y transcribir videos, escuchar audios, leer fotos y capturas | `OPENROUTER_MODEL_MEDIA` |
+
+**Costo real**, medido en el primer negocio que usa el sistema (noviembre de 2026). El volumen: 10 comentarios al
+día en posts del público, unas 40 conversaciones por mensaje directo al mes y todos los comentarios de sus propios
+posts respondidos.
+
+| Lo que hace la IA | Costo por uso | Por día | Por mes |
+|---|---|---|---|
+| Conversar por mensaje directo (entender, responder, recordar) | ~US$ 0,008 por respuesta | US$ 0,10 | US$ 2,90 |
+| Responder comentarios en tus posts | ~US$ 0,009 | US$ 0,02 | US$ 0,55 |
+| Ver el post antes de comentar (transcribir el video) | ~US$ 0,004 | US$ 0,05 | US$ 1,40 |
+| Escribir el comentario en posts del público | ~US$ 0,0015 | US$ 0,02 | US$ 0,60 |
+| Ver fotos, audios y videos que llegan por mensaje directo | ~US$ 0,001 | menos de US$ 0,01 | US$ 0,06 |
+| **Total** | | **~US$ 0,18** | **~US$ 5,50** |
+
+El costo crece con el volumen de conversaciones: el doble de conversaciones, cerca del doble de la primera línea. El
+panel muestra el gasto del mes en reales y dólares, por finalidad, en la página "Custos" ("Costos").
 
 ## Lo que protege tu cuenta y a tus clientes
 
