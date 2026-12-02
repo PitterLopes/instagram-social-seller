@@ -45,7 +45,10 @@ export const CHANNEL_STATES = [
 ] as const;
 export type ChannelState = (typeof CHANNEL_STATES)[number];
 
-/** Allowed pipeline moves. `closed` is reachable from anywhere; nothing leaves `closed`. */
+/**
+ * Allowed pipeline moves. `closed` is reachable from anywhere. The only way out of `closed` is the person writing again
+ * (back to `replied`): seen on 2026-12-02, a buyer wrote "Quero assinar" to a conversation closed after a follow-up.
+ */
 const CUSTOMER_TRANSITIONS: Record<CustomerPipelineState, readonly CustomerPipelineState[]> = {
   discovered: ["qualified", "closed"],
   qualified: ["contacted", "closed"],
@@ -55,7 +58,7 @@ const CUSTOMER_TRANSITIONS: Record<CustomerPipelineState, readonly CustomerPipel
   whatsapp_handoff: ["registered", "closed"],
   registered: ["active_customer", "closed"],
   active_customer: ["closed"],
-  closed: [],
+  closed: ["replied"],
 };
 
 const AFFILIATE_TRANSITIONS: Record<AffiliatePipelineState, readonly AffiliatePipelineState[]> = {
@@ -67,7 +70,7 @@ const AFFILIATE_TRANSITIONS: Record<AffiliatePipelineState, readonly AffiliatePi
   joined_affiliate_group: ["active_affiliate", "closed"],
   active_affiliate: ["generated_customer", "closed"],
   generated_customer: ["closed"],
-  closed: [],
+  closed: ["replied"],
 };
 
 export function pipelineStatesFor(funnel: Funnel): readonly PipelineState[] {
@@ -84,7 +87,10 @@ export function canMovePipeline(funnel: Funnel, from: PipelineState, to: Pipelin
   return allowed !== undefined && allowed.includes(to as AffiliatePipelineState);
 }
 
-/** Channel moves. Terminal states (`do_not_contact`, `blocked`, `completed`) never leave. */
+/**
+ * Channel moves. `do_not_contact` and `blocked` never leave. `completed` (the system ended the conversation) reopens to
+ * `api_active` only when the person writes again.
+ */
 const CHANNEL_TRANSITIONS: Record<ChannelState, readonly ChannelState[]> = {
   browser_contact_pending: ["browser_contact_sent", "human_review_required", "do_not_contact", "blocked", "completed"],
   browser_contact_sent: ["waiting_inbound_reply", "human_review_required", "do_not_contact", "blocked", "completed"],
@@ -95,7 +101,7 @@ const CHANNEL_TRANSITIONS: Record<ChannelState, readonly ChannelState[]> = {
   human_review_required: ["browser_contact_pending", "api_active", "api_eligible", "waiting_inbound_reply", "do_not_contact", "blocked", "completed"],
   do_not_contact: [],
   blocked: [],
-  completed: [],
+  completed: ["api_active", "do_not_contact", "blocked"],
 };
 
 export function canMoveChannel(from: ChannelState, to: ChannelState): boolean {

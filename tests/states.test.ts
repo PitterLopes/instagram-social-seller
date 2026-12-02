@@ -32,6 +32,12 @@ describe("channel transitions", () => {
     expect(canMoveChannel("do_not_contact", "api_active")).toBe(false);
     expect(canMoveChannel("blocked", "completed")).toBe(false);
   });
+  it("a completed conversation reopens only to the API, when the person writes again", () => {
+    expect(canMoveChannel("completed", "api_active")).toBe(true);
+    expect(canMoveChannel("completed", "browser_contact_pending")).toBe(false);
+    expect(canMovePipeline("customers", "closed", "replied")).toBe(true);
+    expect(canMovePipeline("customers", "closed", "interested")).toBe(false);
+  });
   it("exactly one owner per state", () => {
     expect(channelOwner("browser_contact_pending")).toBe("browser");
     expect(channelOwner("api_active")).toBe("api");

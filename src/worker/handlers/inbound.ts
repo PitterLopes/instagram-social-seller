@@ -81,6 +81,13 @@ export const processInbound: JobHandler = async (job, ctx) => {
       recordLeadEvent(ctx.db, current.id, "channel_handoff", "webhook", { from: "browser", to: "api", mid: payload.mid });
     } else if (current.channelState === "api_window_closed" || current.channelState === "api_eligible") {
       current = moveChannel(ctx.db, current, "api_active", "webhook", "new inbound reopened the window");
+    } else if (current.channelState === "completed") {
+      // The system ended this conversation (no answer after the follow-up, or a goodbye) and the person came back. Seen on
+      // 2026-12-02: five messages, "Quero assinar" among them, decided but refused at the send because the channel was
+      // still completed. Whoever writes again is talking: the conversation reopens.
+      current = moveChannel(ctx.db, current, "api_active", "webhook", "a pessoa escreveu de novo numa conversa encerrada");
+      if (current.pipelineState === "closed") current = movePipeline(ctx.db, current, "replied", "webhook", "voltou a escrever");
+      recordLeadEvent(ctx.db, current.id, "conversation_reopened", "webhook", { mid: payload.mid });
     }
     if (current.pipelineState === "contacted" || current.pipelineState === "qualified") {
       current = movePipelineSafe(ctx, current, "replied", "lead replied");

@@ -313,6 +313,16 @@ describe("handoff browser → webhook → API", () => {
     const after = getLead(db, ana.id)!;
     expect(after.pipelineState).toBe("closed");
     expect(after.channelState).toBe("completed");
+
+    // Days later she writes again: the conversation reopens and the reply goes out (it was refused before).
+    clock = new Date(clock.getTime() + 48 * 3600 * 1000);
+    await processInbound(job("process_inbound", { mid: "mid_back", senderId: "123", recipientId: "x", text: "Quero assinar, me chama", timestamp: clock.toISOString(), attachments: 0 }), ctx);
+    const reopened = getLead(db, ana.id)!;
+    expect(reopened.channelState).toBe("api_active");
+    expect(reopened.pipelineState).not.toBe("closed");
+    const reply = listJobs(db).find((j) => j.type === "send_api_reply" && j.status === "pending");
+    expect(reply).toBeDefined();
+    expect(await sendApiReply(job("send_api_reply", JSON.parse(reply!.payload), ana.id), ctx)).toMatchObject({ kind: "done", note: "sent" });
   });
 
   it("honors opt-out immediately and permanently", async () => {
