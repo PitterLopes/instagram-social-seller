@@ -95,7 +95,8 @@
     "ownerActiveHours": 48,
     "ownerReplyHours": 2,
     "competitorNames": [],
-    "askReferral": true
+    "askReferral": true,
+    "alwaysAnswer": false
   },
   "comments": {
     "enabled": true,

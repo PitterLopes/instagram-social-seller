@@ -45,6 +45,34 @@ describe("the conversation AI with its knowledge base", () => {
     expect(getLeadByUsername(db, "joao.yt")!.channelState).toBe("human_review_required");
   });
 
+  it("answering everything, a question outside the base or a WhatsApp request gets a reply and the conversation stays with the AI", async () => {
+    const config: BusinessConfig = { ...CONFIG, conversations: { ...CONFIG.conversations!, alwaysAnswer: true } };
+    const prompt = decidePrompt({ username: "x", fullName: null, roleGuess: "unknown" } as never, [], "wants_whatsapp", "ongoing", config);
+    expect(prompt.system).toContain("atende por aqui mesmo");
+    expect(prompt.system).not.toContain("vou confirmar e já te respondo");
+    for (const [action, text] of [["escalate_to_human", "Tem plano pra equipe?"], ["send_whatsapp_link", "Me passa teu WhatsApp?"]] as const) {
+      const graph = fakeGraph([], { username: "joao.yt" }, undefined, [], [{ id: "m1", message: text, from: { id: "777", username: "joao.yt" }, created_time: new Date().toISOString() }]);
+      const { ctx, db } = buildContext({ config, graph, ai: { classify: { intent: action === "send_whatsapp_link" ? "wants_whatsapp" : "asked_info" }, decide: { action, reply: "Sou eu mesmo aqui, pode falar por aqui! Hoje o plano é individual. Você grava sozinho ou com equipe?" } }, env: { INBOUND_SETTLE_SECONDS: 0, REPLY_DELAY_MIN_SECONDS: 0, REPLY_DELAY_MAX_SECONDS: 0 } as never });
+      await processInbound(inbound(text), ctx);
+      const [reply] = replies(db);
+      expect(JSON.parse(reply!.payload)).toMatchObject({ action: "reply" });
+      expect(JSON.parse(reply!.payload).escalateAfter).toBeUndefined();
+      await sendApiReply({ ...reply!, status: "running" }, ctx);
+      expect(getLeadByUsername(db, "joao.yt")!.channelState).toBe("api_active");
+    }
+  });
+
+  it("answering everything, a complaint still goes to the owner after a reply saying it was seen", async () => {
+    const config: BusinessConfig = { ...CONFIG, conversations: { ...CONFIG.conversations!, alwaysAnswer: true } };
+    const graph = fakeGraph([], { username: "joao.yt" }, undefined, [], [{ id: "m1", message: "Vou entrar no Procon", from: { id: "777", username: "joao.yt" }, created_time: new Date().toISOString() }]);
+    const { ctx, db } = buildContext({ config, graph, ai: { classify: { intent: "needs_human" }, decide: { action: "escalate_to_human", reply: "Entendi, sinto muito por isso. Vou olhar com cuidado." } }, env: { INBOUND_SETTLE_SECONDS: 0, REPLY_DELAY_MIN_SECONDS: 0, REPLY_DELAY_MAX_SECONDS: 0 } as never });
+    await processInbound(inbound("Vou entrar no Procon"), ctx);
+    const [reply] = replies(db);
+    expect(JSON.parse(reply!.payload)).toMatchObject({ escalateAfter: true });
+    await sendApiReply({ ...reply!, status: "running" }, ctx);
+    expect(getLeadByUsername(db, "joao.yt")!.channelState).toBe("human_review_required");
+  });
+
   it("someone on Android gets a thank-you and the conversation ends", async () => {
     const { ctx, db } = setup({ classify: { intent: "objection" }, decide: { action: "close", reply: "Valeu, Kelly! Por enquanto é só para iPhone e iPad." } }, "Meu celular é Samsung");
     await processInbound(inbound("Meu celular é Samsung"), ctx);

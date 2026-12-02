@@ -122,7 +122,9 @@ export class ConversationEngine {
     if (intent === "opt_out") {
       return { action: "close", reply: null, followUpHours: null, pipelineHint: "closed", reasoning: "opt-out", guardViolations: [] };
     }
-    if (intent === "needs_human") {
+    const alwaysAnswer = this.config.conversations?.alwaysAnswer ?? false;
+    // Answering everything, a complaint still goes to the owner, but the person first hears that it was seen.
+    if (intent === "needs_human" && !alwaysAnswer) {
       return { action: "escalate_to_human", reply: null, followUpHours: null, pipelineHint: "none", reasoning: "needs human", guardViolations: [] };
     }
     let violations: string[] = [];
@@ -139,6 +141,10 @@ export class ConversationEngine {
         leadId: lead.id,
       });
       let action = (ACTIONS as readonly string[]).includes(result.json.action) ? (result.json.action as ConversationAction) : defaultActionFor(intent);
+      // The owner asked (2026-12-02) that nobody waits for him: answering everything, only needs_human passes to him, and a
+      // WhatsApp link that does not exist is never "sent".
+      if (alwaysAnswer && action === "escalate_to_human" && intent !== "needs_human") action = "reply";
+      if (alwaysAnswer && action === "send_whatsapp_link" && !this.config.links.whatsapp) action = "reply";
       // "Oi, !" never goes out: a greeting with no name left in it becomes a plain "Oi!".
       const reply = result.json.reply.trim().replace(/^(Oi|Olá|Opa|Fala|E aí|Hola|Hi)\s*,\s*([!?.])/i, "$1$2") || null;
       // A close thanks the person (not interested, Android); an escalation tells her the owner will answer. Only "wait" is silent.

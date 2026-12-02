@@ -121,6 +121,13 @@ const businessSchema = z.object({
        * The conversation stays open for the answer; a second "no" closes it.
        */
       askReferral: z.boolean().default(false),
+      /**
+       * The AI answers everything itself: a request for WhatsApp or "a person", a question the knowledge base does not
+       * cover, a technical problem. It says honestly what it does not know and points to the support e-mail, and the
+       * conversation stays with it. Only a complaint, a legal matter or a sensitive subject (intent needs_human) still
+       * goes to the owner. Off (the default): those cases get a holding reply and pass to the owner.
+       */
+      alwaysAnswer: z.boolean().optional(),
     })
     .optional(),
   /** The knowledge base the AI reads before every reply (the site, the support FAQ, the owner's answers), as Markdown. Path from the project root. */
