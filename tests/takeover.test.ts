@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildContext, fakeGraph, TEST_CONFIG, type GraphCall } from "./helpers";
 import { processInbound } from "@/worker/handlers/inbound";
 import { checkEcho } from "@/worker/handlers/takeover";
-import { getLeadByUsername, listMessages } from "@/db/queries/leads";
+import { getLeadByUsername, listMessages, moveChannel } from "@/db/queries/leads";
 import { jobs, type Job } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import type { BusinessConfig } from "@/lib/config";
@@ -69,5 +69,16 @@ describe("the AI takes over DMs it did not start", () => {
     expect(getLeadByUsername(db, "kevynzanotto")!.channelState).toBe("human_review_required");
     expect(db.select().from(jobs).where(eq(jobs.type, "send_api_reply")).all()[0]!.status).toBe("cancelled");
     expect(listMessages(db, lead.id).at(-1)!.text).toContain("Aqui é o Pitter mesmo");
+  });
+
+  it("the owner writing in a conversation the system had closed keeps it with him when the person answers", async () => {
+    const { ctx, db } = setup([{ id: "m1", message: "Obrigado!", from: { id: "777", username: "kevynzanotto" }, created_time: ago(0) }]);
+    await processInbound(inbound("m1", "Obrigado!"), ctx);
+    moveChannel(db, getLeadByUsername(db, "kevynzanotto")!, "completed", "worker", "sem resposta depois do follow-up");
+    await checkEcho(job("check_echo", { mid: "e1", recipientId: "777", text: "Márcio, desculpa a demora! Consegue sim.", timestamp: new Date().toISOString() }), ctx);
+    expect(getLeadByUsername(db, "kevynzanotto")!.channelState).toBe("human_review_required");
+    await processInbound(inbound("m2", "Valeu, vou testar"), ctx);
+    expect(getLeadByUsername(db, "kevynzanotto")!.channelState).toBe("human_review_required");
+    expect(db.select().from(jobs).where(eq(jobs.type, "send_api_reply")).all().filter((j) => j.status === "pending")).toHaveLength(0);
   });
 });

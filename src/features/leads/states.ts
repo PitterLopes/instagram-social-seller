@@ -89,7 +89,7 @@ export function canMovePipeline(funnel: Funnel, from: PipelineState, to: Pipelin
 
 /**
  * Channel moves. `do_not_contact` and `blocked` never leave. `completed` (the system ended the conversation) reopens to
- * `api_active` only when the person writes again.
+ * `api_active` when the person writes again, or to `human_review_required` when the owner writes by hand.
  */
 const CHANNEL_TRANSITIONS: Record<ChannelState, readonly ChannelState[]> = {
   browser_contact_pending: ["browser_contact_sent", "human_review_required", "do_not_contact", "blocked", "completed"],
@@ -101,7 +101,7 @@ const CHANNEL_TRANSITIONS: Record<ChannelState, readonly ChannelState[]> = {
   human_review_required: ["browser_contact_pending", "api_active", "api_eligible", "waiting_inbound_reply", "do_not_contact", "blocked", "completed"],
   do_not_contact: [],
   blocked: [],
-  completed: ["api_active", "do_not_contact", "blocked"],
+  completed: ["api_active", "human_review_required", "do_not_contact", "blocked"],
 };
 
 export function canMoveChannel(from: ChannelState, to: ChannelState): boolean {

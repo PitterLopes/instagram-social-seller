@@ -82,7 +82,8 @@ export const checkEcho: JobHandler = async (job, ctx) => {
   insertMessage(ctx.db, { leadId: lead.id, direction: "outbound", channel: "api", text: echo.text, status: "sent", externalId: echo.mid, sentAt: echo.timestamp });
   // He answered: whatever was waiting for him in this conversation is done.
   resolveWaitingFor(ctx.db, lead.id);
-  if (["api_active", "api_eligible", "api_window_closed", "waiting_inbound_reply"].includes(lead.channelState)) {
+  // A conversation the system had closed counts too: if the person answers him, it stays his, not the AI's.
+  if (["api_active", "api_eligible", "api_window_closed", "waiting_inbound_reply", "completed"].includes(lead.channelState)) {
     moveChannel(ctx.db, lead, "human_review_required", "operator", "the owner wrote by hand");
     updateLeadFields(ctx.db, lead.id, { nextAction: "Conversa com você (você respondeu à mão)", nextActionAt: null });
   }
