@@ -73,6 +73,14 @@ describe("the conversation AI with its knowledge base", () => {
     expect(getLeadByUsername(db, "joao.yt")!.channelState).toBe("human_review_required");
   });
 
+  it("a reply that tells the lead the comments are mass-made, or speaks as the lead, never goes out", async () => {
+    for (const reply of ["Confesso que comento em tanta coisa que não lembro qual foi o post 🙂", "Passando pra saber se testou. Se não fez sentido pra mim, pode falar."]) {
+      const { ctx, db } = setup({ classify: { intent: "ambiguous" }, decide: { action: "reply", reply } }, "Lembra de mim?");
+      await processInbound(inbound("Lembra de mim?"), ctx);
+      expect(replies(db).map((j) => JSON.parse(j.payload).text)).not.toContain(reply);
+    }
+  });
+
   it("someone on Android gets a thank-you and the conversation ends", async () => {
     const { ctx, db } = setup({ classify: { intent: "objection" }, decide: { action: "close", reply: "Valeu, Kelly! Por enquanto é só para iPhone e iPad." } }, "Meu celular é Samsung");
     await processInbound(inbound("Meu celular é Samsung"), ctx);

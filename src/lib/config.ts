@@ -155,7 +155,8 @@ const businessSchema = z.object({
       perDay: z.number().int().min(1).max(20).default(5),
       /** Searches a day to find the posts; each search reads a dozen posts, which Instagram counts. */
       queriesPerDay: z.number().int().min(1).max(5).default(1),
-      maxPostAgeDays: z.number().int().min(1).max(60).default(14),
+      /** A comment on a post older than a few days is read by almost nobody (measured in December 2026: 80% of the AI's comments went on posts over a week old, and almost none got a like). */
+      maxPostAgeDays: z.number().int().min(1).max(60).default(3),
       /** A post with a conversation, not a giant one where the comment drowns. */
       minComments: z.number().int().min(0).default(2),
       maxComments: z.number().int().min(1).default(300),
@@ -163,6 +164,14 @@ const businessSchema = z.object({
       authorCooldownDays: z.number().int().min(1).default(30),
       /** Minutes between two comments, at least. */
       minGapMinutes: z.number().int().min(10).default(40),
+      /**
+       * The owner's own comments on other people's posts, as he writes them by hand. The AI comments in this voice (short,
+       * a reaction or something about himself), not in the DM persona's: seen in December 2026, the persona's "Rapaz" and
+       * "de verdade" opened half of the AI's comments, and the owner's short personal ones were the ones people liked.
+       */
+      examples: z.array(z.string().min(3)).optional(),
+      /** Words and openings a comment never uses: the tics that make a string of comments read as written by a machine. */
+      avoid: z.array(z.string().min(2)).optional(),
       /**
        * Viral videos: fresh reels with a big conversation under them. The comment there is written to start a thread of
        * replies (an opinion, a question people want to answer, a recorder's point of view), so curious readers open the
@@ -173,7 +182,7 @@ const businessSchema = z.object({
           enabled: z.boolean().default(false),
           perDay: z.number().int().min(1).max(10).default(3),
           minComments: z.number().int().min(10).default(80),
-          maxPostAgeDays: z.number().int().min(1).max(60).default(10),
+          maxPostAgeDays: z.number().int().min(1).max(60).default(3),
           /** Extra hashtags for big creators of the audience's subjects; searched together with `hashtags`. */
           hashtags: z.array(z.string().min(2)).default([]),
         })

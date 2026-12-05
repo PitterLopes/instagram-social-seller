@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { auditLog, jobs } from "@/db/schema";
 import { enqueue, parsePayload } from "@/db/queries/jobs";
 import { audit, raiseException } from "@/db/queries/events";
@@ -17,13 +17,51 @@ import { limitConfig } from "./first-dm";
 import { done, postpone, type JobHandler } from "./types";
 
 const AUTHORS_KEY = "postComments.authors";
-const MAX_COMMENT = 200;
+const MAX_COMMENT = 160;
 /** The comment never sells: no product, no link, no call to the profile or the direct. Checked in code, not left to the model. */
 /** Politics and elections are never commented on, whatever the model thinks of the caption. */
 const POLITICAL = /(#?\belei[çc][õo]es\b|#?\belei[çc][ãa]o\b|#?\bpol[íi]tica\b|#?\bpol[íi]tico\b|\bpartido\b|\bvoto\b|\bvotar\b|\bcandidat[oa]\b|\bbolsonaro\b|\blula\b|\bdireita\b|\besquerda\b|\bstf\b|\bcongresso\b|\bsenado\b|\bprefeit[oa]\b|\bgovernador\b|\bpresidente\b)/i;
 const SELLING = /\b(app|apps|aplicativo|teleprompter|prompter|scriptroom|link|bio|direct|dm|inbox|meu perfil|no perfil|me segue|me siga|segue a gente|confere l[áa]|d[áa] uma olhada|me chama|baixa|baixe|gr[áa]tis|promo[cç][ãa]o)\b/i;
 
 type CommentJob = { url: string; kind: "post" | "reel"; author: string | null; query: string; viral?: boolean; light?: boolean; comments?: number | null };
+
+/** The account's latest comments, newest first: the next one must not sound like them. */
+function recentComments(ctx: WorkerContext, n: number): string[] {
+  return ctx.db
+    .select()
+    .from(auditLog)
+    .where(eq(auditLog.action, "post_comment"))
+    .orderBy(desc(auditLog.createdAt))
+    .limit(n)
+    .all()
+    .map((r) => {
+      try {
+        return String((JSON.parse(String(r.details ?? "{}")) as { text?: string }).text ?? "");
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean);
+}
+
+const endingEmoji = (text: string) => /(\p{Extended_Pictographic})\uFE0F?\s*$/u.exec(text.trim())?.[1] ?? null;
+const openingOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).slice(0, 2).join(" ");
+
+/**
+ * What a comment must not be, beyond the claims and the selling: one of the business's tics, a question when the last
+ * ones already asked, or the same opening as a recent one (seen in December 2026: 42% of the comments began "Rapaz,").
+ */
+export function styleViolations(text: string, avoid: string[], recent: string[], allowQuestion: boolean): string[] {
+  const lower = text.toLowerCase();
+  const tic = avoid.find((a) => lower.includes(a.toLowerCase()));
+  const opening = openingOf(text);
+  return [
+    ...(tic ? [`uses "${tic}"`] : []),
+    ...(!allowQuestion && /\?\s*\p{Extended_Pictographic}?\s*$/u.test(text.trim()) ? ["ends with a question again"] : []),
+    ...(endingEmoji(text) && recent.length >= 2 && recent.slice(0, 2).every((r) => endingEmoji(r) === endingEmoji(text)) ? [`ends with ${endingEmoji(text)} like the last two`] : []),
+    ...(opening && recent.slice(0, 5).some((r) => openingOf(r) === opening) ? ["same opening as a recent comment"] : []),
+  ];
+}
 
 function commentsToday(ctx: WorkerContext): number {
   const start = startOfDayInZone(ctx.now(), ctx.env.OPERATING_TIMEZONE).toISOString();
@@ -276,7 +314,7 @@ async function commentOnce(jobId: string, target: CommentJob, ctx: WorkerContext
   const post = await withBrowserLock(async () => {
     const browser = ctx.browser();
     await browser.connect();
-    return browser.readPostForComment(target.url, target.kind, jobId);
+    return browser.readPostForComment(target.url, target.kind, jobId, { topComment: Boolean(target.viral) });
   });
   if (!post) return (record("unreadable"), { posted: false, note: `${target.url}: unreadable` });
   if (post.alreadyCommented) return (record("already_commented"), { posted: false, note: `${target.url}: already commented` });
@@ -290,13 +328,17 @@ async function commentOnce(jobId: string, target: CommentJob, ctx: WorkerContext
 
   let text = "";
   let violations: string[] = [];
+  const recent = recentComments(ctx, 6);
+  // At most one comment in three ends with a question: a string of questions to authors reads as engagement bait.
+  const allowQuestion = !recent.slice(0, 2).some((r) => /\?\s*\p{Extended_Pictographic}?\s*$/u.test(r.trim()));
+  const replyTo = target.viral && post.topComment ? post.topComment : null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const prompt = postCommentPrompt({ author: post.author ?? target.author, caption: post.caption, kind: post.kind, viral: target.viral, comments: target.comments, seen, light: target.light }, ctx.config, attempt > 0 ? violations : undefined);
-    const result = await ctx.ai().call<{ skip: boolean; reason: string; comment: string }>({ purpose: "post_comment", tier: "main", system: prompt.system, user: prompt.user, schema: POST_COMMENT_SCHEMA, maxTokens: 600, temperature: 0.7 });
+    const prompt = postCommentPrompt({ author: post.author ?? target.author, caption: post.caption, kind: post.kind, viral: target.viral, comments: target.comments, seen, light: target.light, topComment: replyTo }, ctx.config, attempt > 0 ? violations : undefined, { allowQuestion, recent });
+    const result = await ctx.ai().call<{ skip: boolean; reason: string; comment: string }>({ purpose: "post_comment", tier: "main", system: prompt.system, user: prompt.user, schema: POST_COMMENT_SCHEMA, maxTokens: 900, temperature: 0.7 });
     if (result.json.skip) return (record("model_skipped", { reason: result.json.reason, watched: Boolean(seen) }), { posted: false, note: `${target.url}: skipped (${result.json.reason})` });
     text = result.json.comment.trim();
     const guard = checkClaims(text, ctx.config);
-    violations = [...(guard.ok ? [] : guard.violations), ...(SELLING.test(text) ? ["sells_or_points_to_profile"] : []), ...(text.length > MAX_COMMENT ? ["too_long"] : []), ...(/[#@]|https?:\/\//.test(text) ? ["hashtag_mention_or_link"] : []), ...((text.match(/\p{Extended_Pictographic}/gu) ?? []).length > 1 ? ["more_than_one_emoji"] : []), ...(text ? [] : ["empty"])];
+    violations = [...(guard.ok ? [] : guard.violations), ...(SELLING.test(text) ? ["sells_or_points_to_profile"] : []), ...(text.length > MAX_COMMENT ? ["too_long"] : []), ...(/[#@]|https?:\/\//.test(text) ? ["hashtag_mention_or_link"] : []), ...((text.match(/\p{Extended_Pictographic}/gu) ?? []).length > 1 ? ["more_than_one_emoji"] : []), ...(text ? [] : ["empty"]), ...styleViolations(text, cfg.avoid ?? [], recent, allowQuestion)];
     if (violations.length === 0) break;
   }
   if (violations.length > 0) return (record("refused", { violations, text }), { posted: false, note: `${target.url}: refused (${violations.join(", ")})` });
@@ -305,21 +347,21 @@ async function commentOnce(jobId: string, target: CommentJob, ctx: WorkerContext
   const dryRun = !ctx.env.POST_COMMENTS_ENABLED || !ctx.sendEnabled();
   if (dryRun) {
     // Rehearsal never touches someone else's comment box: the comment is written and recorded for the owner to read.
-    record("dry_run", { text, caption: post.caption.slice(0, 200), seen: seen?.slice(0, 400) ?? null });
+    record("dry_run", { text, caption: post.caption.slice(0, 200), seen: seen?.slice(0, 400) ?? null, ...(replyTo ? { replyTo: replyTo.username } : {}) });
     if (author) setSetting(ctx.db, AUTHORS_KEY, { ...recentAuthors(ctx, cfg.authorCooldownDays), [author]: now.toISOString() });
     return { posted: true, note: `rehearsed (written, not typed) on @${author}: ${text}` };
   }
   const outcome = await withBrowserLock(async () => {
     const browser = ctx.browser();
     await browser.connect();
-    return browser.commentOnPost(target.url, text, { dryRun, jobId, random: ctx.random });
+    return browser.commentOnPost(target.url, text, { dryRun, jobId, random: ctx.random, ...(replyTo ? { replyTo: { username: replyTo.username, text: replyTo.text } } : {}) });
   });
   if (outcome.status === "failed") {
     record("failed", { error: outcome.error, text });
     raiseException(ctx.db, "post_comment_failed", `Comentário em ${target.url} falhou: ${outcome.error}`, { jobId, payload: { ...outcome.artifacts, text } });
     return { posted: false, note: `${target.url}: failed (${outcome.error})` };
   }
-  record(outcome.status, { text, caption: post.caption.slice(0, 200), seen: seen?.slice(0, 400) ?? null });
+  record(outcome.status, { text, caption: post.caption.slice(0, 200), seen: seen?.slice(0, 400) ?? null, ...(replyTo ? { replyTo: replyTo.username, replyToLikes: replyTo.likes } : {}) });
   if (author) setSetting(ctx.db, AUTHORS_KEY, { ...recentAuthors(ctx, cfg.authorCooldownDays), [author]: now.toISOString() });
   return { posted: true, note: `${outcome.status === "posted" ? "posted" : "rehearsed (typed and cleared)"} on @${author}: ${text}` };
 }

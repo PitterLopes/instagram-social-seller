@@ -92,14 +92,51 @@ describe("the date in a post's link", () => {
 });
 
 describe("comments on viral videos", () => {
-  it("the viral prompt asks for a comment that starts a thread, never for a follow or the profile", async () => {
+  it("the viral prompt asks for a reaction people like, never an interview question, a follow or the profile", async () => {
     const { postCommentPrompt } = await import("@/integrations/openrouter/prompts");
     const viral = postCommentPrompt({ author: "x", caption: "Como falar bem em público", kind: "reel", viral: true, comments: 900 }, TEST_CONFIG);
     expect(viral.system).toContain("viralizou");
-    expect(viral.system).toContain("pergunta aberta");
-    expect(viral.system).toContain("Não peça para seguir");
+    expect(viral.system).toContain("Nunca pergunta de entrevista");
+    expect(viral.system).toContain("de seguir");
     expect(viral.user).toContain("900 comentários");
     expect(postCommentPrompt({ author: "x", caption: "c", kind: "reel" }, TEST_CONFIG).system).not.toContain("viralizou");
+  });
+
+  it("on a viral post the AI answers the most liked comment instead of commenting on its own", async () => {
+    const built = buildContext({
+      config: CONFIG,
+      ai: { postComment: { comment: "Eu travo até pra mandar áudio no grupo da família" } },
+      env: { POST_COMMENTS_ENABLED: true, BROWSER_SEND_ENABLED: true } as never,
+      browser: { posts: { [URL]: { author: "dra.carla.familia", caption: "Como perder o medo da câmera", topComment: { username: "joao.silva", text: "Eu fico vermelho só de ligar a câmera", likes: 310 } } } },
+    });
+    setSetting(built.db, "browser.sendEnabled", true);
+    await commentOnPost(job("comment_on_post", { ...target, viral: true, comments: 900 }), built.ctx);
+    expect(built.browser.comments[0]).toMatchObject({ text: "Eu travo até pra mandar áudio no grupo da família", replyTo: { username: "joao.silva" } });
+    const row = built.db.select().from(auditLog).where(eq(auditLog.action, "post_comment")).all()[0]!;
+    expect(JSON.parse(row.details)).toMatchObject({ replyTo: "joao.silva", replyToLikes: 310 });
+  });
+});
+
+describe("comments in the owner's own voice", () => {
+  it("the prompt takes the owner's real comments as the voice and leaves the DM persona out", async () => {
+    const { postCommentPrompt } = await import("@/integrations/openrouter/prompts");
+    const withVoice: BusinessConfig = { ...CONFIG, postComments: { ...CONFIG.postComments!, examples: ["Eu tirando a quinta foto pra postar uma 😂"], avoid: ["Rapaz", "me pegou"] } };
+    const prompt = postCommentPrompt({ author: "x", caption: "Idade", kind: "reel" }, withVoice, undefined, { allowQuestion: false, recent: ["Eu sou o amigo do áudio longo"] });
+    expect(prompt.system).toContain("Eu tirando a quinta foto");
+    expect(prompt.system).toContain('"Rapaz", "me pegou"');
+    expect(prompt.system).toContain("NÃO termine com pergunta");
+    expect(prompt.system).toContain("Eu sou o amigo do áudio longo");
+    expect(prompt.system).not.toContain("COMO VOCÊ É E COMO FALA");
+  });
+
+  it("a tic, a third question in a row or a repeated opening is refused", async () => {
+    const { styleViolations } = await import("@/worker/handlers/post-comments");
+    expect(styleViolations("Rapaz, isso me pegou", ["rapaz"], [], true)).toEqual(['uses "rapaz"']);
+    expect(styleViolations("E vocês, já passaram por isso? 😂", [], [], false)).toEqual(["ends with a question again"]);
+    expect(styleViolations("Eu sou o amigo que some", [], ["Eu sou o amigo do áudio longo"], true)).toEqual(["same opening as a recent comment"]);
+    expect(styleViolations("Quem nunca travou no primeiro take", ["rapaz"], ["Eu sou o amigo do áudio longo"], false)).toEqual([]);
+    expect(styleViolations("O problema é parar na fatia 😂", [], ["Janeiro nunca chega 😂", "Eu também 😂"], true)).toEqual(["ends with 😂 like the last two"]);
+    expect(styleViolations("O problema é parar na fatia 😂", [], ["Janeiro nunca chega 😂", "Eu também"], true)).toEqual([]);
   });
 });
 

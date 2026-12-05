@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import type { CommentOutcome, CommentersOptions, FailureArtifacts, InstagramBrowser, PostCandidate, PostForComment, ProfileCandidate, PublicProfile, RecentPost, SendOptions, SendOutcome } from "./types";
+import type { CommentOutcome, CommentersOptions, FailureArtifacts, InstagramBrowser, PostCandidate, PostForComment, ProfileCandidate, PublicProfile, RecentPost, ReplyTarget, SendOptions, SendOutcome, TopComment } from "./types";
 import { BrowserUnavailableError, InstagramRestrictionError } from "./types";
 import { typingPlan } from "@/features/campaigns/limits";
 import { logger } from "@/lib/logger";
@@ -517,7 +517,7 @@ export class RealInstagramBrowser implements InstagramBrowser {
     });
   }
 
-  async readPostForComment(url: string, kind: "post" | "reel", jobId: string): Promise<PostForComment | null> {
+  async readPostForComment(url: string, kind: "post" | "reel", jobId: string, options?: { topComment?: boolean }): Promise<PostForComment | null> {
     return this.withPage(jobId, async (page) => {
       // The page loads the post's data (with the playable video) as JSON: listen while it opens, so the AI can watch it.
       const videos: string[] = [];
@@ -543,14 +543,67 @@ export class RealInstagramBrowser implements InstagramBrowser {
         videos.push(...extractVideoUrls(await page.content().catch(() => "")));
         const src = await page.locator("video").first().getAttribute("src", { timeout: 1500 }).catch(() => null);
         if (src && /^https?:/.test(src)) videos.push(src);
-        return { url, kind, author, caption: post.caption, postedAt: post.postedAt, alreadyCommented: handles > 1, imageUrl, videoUrl: videos[0] ?? null };
+        const topComment = options?.topComment ? await this.topCommentOf(page, url, [author, me]).catch(() => null) : null;
+        return { url, kind, author, caption: post.caption, postedAt: post.postedAt, alreadyCommented: handles > 1, imageUrl, videoUrl: videos[0] ?? null, topComment };
       } finally {
         page.off("response", onResponse);
       }
     });
   }
 
-  async commentOnPost(url: string, text: string, options: SendOptions): Promise<CommentOutcome> {
+  /**
+   * The most liked comment by someone else, read from the comments the page itself loads (the same request the post makes),
+   * and only when its words are on the page: the reply has to find its "Reply" button.
+   */
+  private async topCommentOf(page: Page, url: string, exclude: Array<string | null>): Promise<TopComment | null> {
+    const shortcode = /\/(?:p|reel|reels)\/([A-Za-z0-9_-]+)/.exec(url)?.[1];
+    if (!shortcode) return null;
+    const skip = exclude.filter(Boolean).map((u) => u!.toLowerCase());
+    const comments = await page.evaluate(async (code: string) => {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+      let id = 0n;
+      for (const c of code) id = id * 64n + BigInt(alphabet.indexOf(c));
+      const res = await fetch(`/api/v1/media/${id}/comments/?can_support_threading=true&permalink_enabled=false`, { headers: { "x-ig-app-id": "936619743392459", "x-requested-with": "XMLHttpRequest" }, credentials: "include" });
+      if (!res.ok) return [];
+      const json = (await res.json()) as { comments?: Array<{ text?: string; comment_like_count?: number; user?: { username?: string } }> };
+      return (json.comments ?? []).map((c) => ({ username: c.user?.username ?? "", text: c.text ?? "", likes: c.comment_like_count ?? 0 }));
+    }, shortcode);
+    const body = (await page.locator("body").innerText({ timeout: 5000 }).catch(() => "")).replace(/\s+/g, " ");
+    const best = comments
+      .filter((c) => c.username && !skip.includes(c.username.toLowerCase()) && c.text.replace(/\s+/g, " ").trim().length >= 3 && !/[@#]|https?:/.test(c.text))
+      .sort((a, b) => b.likes - a.likes)[0];
+    if (!best || best.likes < 1) return null;
+    return body.includes(best.text.replace(/\s+/g, " ").trim().slice(0, 30)) ? { username: best.username.toLowerCase(), text: best.text.slice(0, 300), likes: best.likes } : null;
+  }
+
+  /** Clicks the "Reply" under the comment of `target`; false when that comment or its button is not on the page. */
+  private async openReply(page: Page, target: ReplyTarget): Promise<boolean> {
+    const marked = await page.evaluate(
+      ({ snippet, username }: { snippet: string; username: string }) => {
+        const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+        const holders = [...document.querySelectorAll("span, div")].filter((el) => el.children.length < 6 && norm(el.textContent ?? "").includes(snippet));
+        for (const holder of holders) {
+          let node: Element | null = holder;
+          for (let up = 0; node && up < 10; up += 1, node = node.parentElement) {
+            if (!node.querySelector(`a[href="/${username}/"]`)) continue;
+            const button = [...node.querySelectorAll('[role="button"], button, span')].find((b) => /^(responder|reply)$/i.test(norm(b.textContent ?? "")));
+            if (button) {
+              button.setAttribute("data-social-seller-reply", "1");
+              return true;
+            }
+          }
+        }
+        return false;
+      },
+      { snippet: target.text.replace(/\s+/g, " ").trim().slice(0, 30), username: target.username },
+    );
+    if (!marked) return false;
+    await page.locator('[data-social-seller-reply="1"]').first().click();
+    await page.waitForTimeout(800);
+    return true;
+  }
+
+  async commentOnPost(url: string, text: string, options: SendOptions & { replyTo?: ReplyTarget }): Promise<CommentOutcome> {
     return this.withPage(options.jobId, async (page, artifacts) => {
       try {
         await this.goto(page, url);
@@ -559,12 +612,22 @@ export class RealInstagramBrowser implements InstagramBrowser {
         // Seen on 2026-11-15: a textarea labelled "Adicione um comentário..."; the "Publicar" button appears once it has text.
         const box = page.locator('textarea[aria-label*="coment" i], textarea[aria-label*="comment" i], textarea[placeholder*="coment" i]').first();
         if ((await box.count()) === 0) return { status: "failed", error: "comment box not found (comments may be off)", artifacts: await this.captureFailure(page, artifacts) };
+        // A reply: Instagram puts "@author " in the box; the text goes after it.
+        let prefix = "";
+        if (options.replyTo) {
+          if (!(await this.openReply(page, options.replyTo))) return { status: "failed", error: "reply target not found on the page", artifacts: await this.captureFailure(page, artifacts) };
+          prefix = (await box.inputValue().catch(() => "")) || "";
+          if (!prefix.trim().toLowerCase().startsWith(`@${options.replyTo.username}`)) {
+            await box.fill("").catch(() => undefined);
+            return { status: "failed", error: "the reply box did not open for that comment", artifacts: await this.captureFailure(page, artifacts) };
+          }
+        }
         await box.click();
         const plan = typingPlan(text, options.random);
-        await typeInto(page, box, text, plan, options.dryRun);
+        await typeInto(page, box, prefix && !/\s$/.test(prefix) ? ` ${text}` : text, plan, options.dryRun);
         await page.waitForTimeout(options.dryRun ? 300 : plan.pauseBeforeSendMs);
         const typed = ((await box.inputValue().catch(() => "")) || "").trim();
-        if (typed.replace(/\s+/g, " ") !== text.replace(/\s+/g, " ")) {
+        if (typed.replace(/\s+/g, " ") !== `${prefix} ${text}`.trim().replace(/\s+/g, " ")) {
           await box.fill("").catch(() => undefined);
           return { status: "failed", error: "typed comment does not match the planned text", artifacts: await this.captureFailure(page, artifacts) };
         }

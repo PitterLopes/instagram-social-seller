@@ -83,6 +83,30 @@ export const sweepInbox: JobHandler = async (_job, ctx) => {
 };
 
 /**
+ * Whether a message left in a conversation the owner took by hand is someone waiting for an answer. Seen on 2026-12-03:
+ * the owner joked with a follower about his AI, she answered "Hahahaha muito bom", and two hours later the AI jumped back
+ * in with a question it had already asked. A question, an interest or anything longer than a reaction still gets answered
+ * (the buyer who wrote "Quero assinar" waited two days in November).
+ */
+export function needsAnswer(text: string | null | undefined, hasMedia: boolean): boolean {
+  const t = (text ?? "").trim();
+  if (!t) return hasMedia;
+  if (/\?/.test(t) || INTEREST.test(t)) return true;
+  const words = t
+    .toLowerCase()
+    .replace(/\p{Extended_Pictographic}|\p{Emoji_Component}/gu, " ")
+    .replace(/[!.,;:…"'()]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  // Only a reaction: laughs, emojis, thanks, agreement. Anything else (even one word, like "Reels") is an answer.
+  return !words.every((w) => LAUGH.test(w) || REACTION_WORDS.has(w));
+}
+
+const INTEREST = /\b(quero|assin|pre[çc]o|valor|quanto|link|como|baix|test|funciona|compr|plano|pago|grav|ajuda|problema|erro|consigo|cancel|reembols)/i;
+const LAUGH = /^(k{2,}|(?:h?[aeiu]h){1,}h?[aeiu]?|(?:ha|he|hi|hu|rs)+|rs+|lol|aff)$/i;
+const REACTION_WORDS = new Set(["ok", "okay", "blz", "beleza", "valeu", "vlw", "obrigado", "obrigada", "obrigados", "brigado", "brigada", "top", "show", "massa", "demais", "muito", "bom", "boa", "perfeito", "amém", "amem", "tmj", "isso", "verdade", "sim", "né", "eu", "notei", "também", "tbm", "nossa", "pois", "é", "exato", "imagino", "sério", "kkk", "que", "legal", "lindo", "linda", "maravilha", "fechado", "tá", "ta", "certo", "e", "mesmo"]);
+
+/**
  * Seen on 2026-11-24/26: the buyer who wanted the annual plan, and two others, waited two days in conversations the owner
  * had taken by hand. After ownerReplyHours without his answer (and inside Meta's window), the AI answers. Only for threads
  * the owner took by hand; a question the AI itself passed to him (a partnership, a refund) keeps waiting for him.
@@ -96,6 +120,8 @@ function takeBackFromSilentOwner(ctx: WorkerContext, waiting: Waiting[], since: 
     if (!message.id || !message.createdAt || message.createdAt < since || message.createdAt > cutoff) continue;
     // Only what the normal flow already saw and set aside: a message never seen is the sweep's job above.
     if (!getMessageByExternalId(ctx.db, message.id) && !jobByIdempotencyKey(ctx.db, `inbound:${message.id}`)) continue;
+    // A laugh or a thanks in a chat the owner is having is not someone waiting for an answer.
+    if (!needsAnswer(message.text, message.media.length > 0)) continue;
     const key = `inbound:${message.id}:takeback`;
     if (jobByIdempotencyKey(ctx.db, key)) continue;
     const lead = getLeadByIgUserId(ctx.db, partnerId);

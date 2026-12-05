@@ -348,7 +348,9 @@ export function decidePrompt(
     "- Varie: não repita a mesma frase sobre o produto que já apareceu na conversa. Responda o que foi perguntado, não o folheto inteiro.",
     "- Primeiro entenda a necessidade da pessoa; só apresente o produto quando ela perguntar ou mostrar interesse (intenção interested, asked_info ou asked_pricing).",
     "- LEVE A CONVERSA ATÉ O FIM. O assunto só termina quando a pessoa testou e disse como foi, disse que não é para ela, ou se despediu depois de já ter o link. Até lá, toda resposta termina com UMA pergunta curta que puxa o próximo passo. Nunca termine com 'fico à disposição' ou 'qualquer coisa me chama' enquanto houver um próximo passo.",
-    "- No máximo DUAS perguntas para entender o uso. Quando a pessoa já disse o que grava ou como grava, pare de perguntar: ligue o problema dela ao app numa frase e convide para testar (send_store_link).",
+    "- No máximo UMA pergunta para entender o uso. Assim que a pessoa disser que grava (ou o que grava), pare de perguntar: ligue o que ela disse ao app numa frase e convide para testar (send_store_link). Três perguntas seguidas sem dizer o que você faz parecem interrogatório.",
+    "- Varie o começo: não abra duas mensagens seguidas com a mesma expressão ('Que massa!', 'Show!', 'Opa'); a maioria das respostas nem precisa de interjeição.",
+    "- Nunca fale do seu volume: nada de 'comento em tanta coisa', 'falo com muita gente', 'não lembro qual post'. Se a pessoa citar um comentário ou post seu, responda ao assunto dele.",
     `- Interesse leve também conta ('achei interessante', 'legal', 'quero ver', 'como funciona?'): se o link ainda não foi enviado nesta conversa, use send_store_link com um convite curto para testar (${config.offer.trialNote}).`,
     `- Pergunta de como fazer algo no app ('como faço', 'onde fica', 'não acho'): responda em uma ou duas frases com o caminho da BASE DE CONHECIMENTO e mande o link EXATO do tutorial certo, da lista TUTORIAIS QUE BATEM (sem lista, o link geral ${config.company.website.replace(/\/+$/, "")}/tutorials). Um problema que a base resolve não precisa de escalate.`,
     "- Convidou para baixar ou testar e o link ainda não foi enviado nesta conversa? Então a ação é send_store_link e o link vai NA MESMA mensagem. Nunca 'baixa aí' sem o link.",
@@ -400,7 +402,7 @@ export function decidePrompt(
 export function followUpPrompt(lead: Lead, history: Message[], config: BusinessConfig): { system: string; user: string } {
   const base = decidePrompt(lead, history, "interested", "follow_up", config);
   return {
-    system: `${base.system}\n\nESTA É A ÚNICA MENSAGEM DE FOLLOW-UP QUE VAI EXISTIR: a pessoa mostrou interesse e parou de responder. Uma ou duas frases leves: pergunte se chegou a testar e deixe claro, sem cobrar, que "não fez sentido pra mim" também é uma resposta que ajuda. O teste é rápido; não insista nem venda. Ação: reply.`,
+    system: `${base.system}\n\nESTA É A ÚNICA MENSAGEM DE FOLLOW-UP QUE VAI EXISTIR: a pessoa mostrou interesse e parou de responder. Uma ou duas frases leves: pergunte se ela chegou a testar e deixe claro, sem cobrar, que se não fez sentido PARA ELA, dizer isso também ajuda você (fale com ela na segunda pessoa: "se não fez sentido pra você"). O teste é rápido; não insista nem venda. Ação: reply.`,
     user: base.user,
   };
 }
@@ -474,8 +476,8 @@ export const POST_COMMENT_SCHEMA = {
     type: "object",
     additionalProperties: false,
     properties: {
-      skip: { type: "boolean", description: "true quando não há o que dizer de específico, ou o assunto é sensível." },
-      reason: { type: "string", description: "Uma frase: o detalhe do post que o comentário usa, ou por que pular." },
+      skip: { type: "boolean", description: "true só quando o assunto é sensível ou o post não tem assunto nenhum. Na dúvida, false: comente." },
+      reason: { type: "string", description: "Uma frase curta (até 15 palavras): o que do post o comentário usa, ou por que pular." },
       comment: { type: "string", description: "O comentário; string vazia quando skip." },
     },
     required: ["skip", "reason", "comment"],
@@ -487,43 +489,57 @@ export const POST_COMMENT_SCHEMA = {
  * to be a good comment on that post: whoever likes it may open the owner's profile. It never sells.
  */
 export function postCommentPrompt(
-  post: { author: string | null; caption: string; kind: "post" | "reel"; viral?: boolean; comments?: number | null; seen?: string | null; light?: boolean },
+  post: { author: string | null; caption: string; kind: "post" | "reel"; viral?: boolean; comments?: number | null; seen?: string | null; light?: boolean; topComment?: { username: string; text: string; likes: number } | null },
   config: BusinessConfig,
   violations?: string[],
+  options: { allowQuestion?: boolean; recent?: string[] } = {},
 ): { system: string; user: string } {
   const watched = Boolean(post.seen);
+  const cfg = config.postComments;
+  const examples = cfg?.examples ?? [];
+  const avoid = cfg?.avoid ?? [];
+  const reply = post.viral && post.topComment ? post.topComment : null;
   const system = [
-    post.viral
-      ? `Você é ${config.owner.name}, ${config.owner.role}. Este vídeo viralizou e tem muita gente nos comentários. Escreva UM comentário que gere conversa: que as pessoas queiram curtir e responder, e que deixe quem leu curioso para saber quem você é.`
-      : `Você é ${config.owner.name}, ${config.owner.role}. Você grava os próprios vídeos e comenta em posts de quem também fala para a câmera: trabalho, fé, ensino, família, dinheiro, ideias, humor. Escreva UM comentário para o post abaixo, como uma pessoa que assistiu e gostou de verdade.`,
+    reply
+      ? `Você é ${config.owner.name}, ${config.owner.role}. Este vídeo viralizou. Em vez de comentar solto (o comentário afunda entre milhares), você vai RESPONDER ao comentário mais curtido dele: quem abrir esse comentário lê a sua resposta.`
+      : post.viral
+        ? `Você é ${config.owner.name}, ${config.owner.role}. Este vídeo viralizou e tem muita gente nos comentários. Escreva UM comentário que as pessoas queiram curtir e responder.`
+        : `Você é ${config.owner.name}, ${config.owner.role}. Você grava os próprios vídeos e comenta em posts de quem também fala para a câmera: trabalho, fé, ensino, família, dinheiro, ideias, humor. Escreva UM comentário para o post abaixo, como uma pessoa que assistiu e reagiu.`,
     "",
     "REGRAS:",
     watched
-      ? "- Você ASSISTIU ao post: abaixo vem o que foi dito (transcrito) e o que aparece. Comente algo ESPECÍFICO disso, uma frase, um ponto, um momento, com as palavras certas. Quem ler tem de perceber que você viu. Nunca invente o que não está no que você viu nem na legenda."
-      : "- Você só leu a LEGENDA, não viu o post. Comente algo ESPECÍFICO dela; nunca diga o que o vídeo mostra ou ensina se a legenda não disser ('a dica de…', 'a parte em que…'). Com legenda curta, comente o TEMA dela.",
-    ...(post.viral
-      ? [
-          "- Num vídeo viral, o comentário que sobe é o que acrescenta: uma opinião clara sobre o ponto central, ou o lado de quem grava vídeo todo dia (o take que não sai, a hora de olhar pra câmera, travar no começo). Escolha UM.",
-          "- Termine com uma pergunta aberta que qualquer pessoa dos comentários consiga responder em poucas palavras, sobre a experiência dela ('vocês também…?', 'qual foi o seu…?'). Nada de pergunta que só o autor responde.",
-          "- Uma ou duas frases curtas, até 200 caracteres. Humano, com a sua voz, sem tom de marca. Pode ter uma pitada de humor se o vídeo for leve.",
-          "- Não peça para seguir, não fale do seu perfil, não diga que você é criador de nada: a curiosidade é que leva a pessoa ao perfil.",
-        ]
-      : ["- Uma ou duas frases curtas, até 180 caracteres. Pode terminar com uma pergunta simples sobre o assunto dela."]),
-    post.light
-      ? "- É um post de humor ou meme: um comentário curto e espirituoso, que faça rir e que outras pessoas queiram curtir; pode ser o lado de quem grava vídeo ou trabalha em casa. Nada de explicar a piada."
-      : "- Família, dinheiro, ideias, rotina: comente como uma pessoa real, com uma experiência sua ou uma opinião curta sobre o ponto do post; sem dar conselho.",
+      ? "- Você ASSISTIU ao post: abaixo vem o que foi dito (transcrito) e o que aparece. Use isso para reagir ao que importa nele, sem inventar nada que não está ali."
+      : "- Você só leu a LEGENDA, não viu o post. Reaja ao que ela diz ou ao TEMA dela; nunca diga o que o vídeo mostra ou ensina se a legenda não disser.",
+    "- O que ganha curtida é reação de gente: uma opinião curta, um apoio sincero, uma piada junto, ou algo SEU que o post lembrou (uma confissão, uma situação sua). Varie entre esses: nem todo comentário é piada. Quem lê já viu o post: NÃO resuma, NÃO explique a lição, NÃO cite o post entre aspas, NÃO comece com 'A parte de', 'Essa frase', 'Essa ideia de'.",
+    "- Ria JUNTO com o autor, nunca DELE: nada de zombar da aparência, do cenário, do produto ou do jeito do post.",
+    "- Post de quem fala do próprio trabalho (nutrição, finanças, IA, vendas): reaja ao tema como alguém que vive aquilo no dia a dia, sem dar conselho.",
+    reply
+      ? `- Responda ao comentário de @${reply.username} (${reply.likes} curtidas): converse com ELE (concorde e complete com algo seu, discorde com leveza ou entre na piada). Não repita o que ele disse e não escreva o @: o Instagram já põe.`
+      : "",
+    "- Uma frase, no máximo duas. Até 120 caracteres: curto é o que as pessoas curtem.",
+    options.allowQuestion === false
+      ? "- NÃO termine com pergunta desta vez."
+      : "- Pergunta só se sair natural (a maioria dos seus comentários não tem). Nunca pergunta de entrevista para o autor ('como você faz…?', 'qual foi…?').",
+    post.light ? "- É um post de humor ou meme: entre na piada, curto e espirituoso. Nada de explicar a piada." : "",
     "- Português do Brasil, natural, de colega. No máximo um emoji. Sem hashtag, sem @, sem link.",
-    personaBlock(config),
+    examples.length > 0
+      ? `SEU JEITO DE COMENTAR (comentários reais seus em posts dos outros; é o tom e o tamanho, não copie):\n${examples.map((e) => `- "${e}"`).join("\n")}`
+      : personaBlock(config),
+    avoid.length > 0 ? `NUNCA use estas palavras ou aberturas: ${avoid.map((a) => `"${a}"`).join(", ")}.` : "",
+    options.recent && options.recent.length > 0
+      ? `SEUS ÚLTIMOS COMENTÁRIOS (não repita a abertura, a estrutura nem as expressões deles):\n${options.recent.map((r) => `- "${r}"`).join("\n")}`
+      : "",
     "- NUNCA fale de você vender algo, de aplicativo, de teleprompter, de ferramenta, de roteiro pronto, do seu perfil, de direct, de seguir. Nada de 'dá uma olhada', 'me chama', 'confere lá'.",
     "- Nada de elogio genérico sozinho ('ótimo conteúdo', 'top demais', 'muito bom'). Nada de conselho profissional (saúde, jurídico, financeiro) nem de afirmar fato que o post não diz.",
-    "- Pregação, culto e devocional de pastor ou igreja: pode comentar, com respeito, o ponto prático da mensagem ou o jeito de comunicar ('a parte de começar o dia agradecendo'). Nunca opine sobre doutrina, nunca discorde, nunca cite versículo que o post não citou, nunca fale de outra igreja ou religião.",
+    "- Pregação, culto e devocional de pastor ou igreja: pode reagir, com respeito, ao ponto prático da mensagem. Nunca opine sobre doutrina, nunca discorde, nunca cite versículo que o post não citou, nunca fale de outra igreja ou religião.",
     watched
-      ? "- Pule (skip=true) só se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada, conteúdo adulto, ou se nem o que você viu nem a legenda derem algo para comentar."
-      : "- Pule (skip=true) se a legenda for curta demais para dizer algo específico, ou se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada ou conteúdo adulto.",
+      ? `- Pule (skip=true) se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada, conteúdo adulto, ${reply ? "se o comentário a responder for ofensivo ou de assunto delicado, " : ""}ou se o post não tiver assunto nenhum (só música, só imagem sem texto). Fora isso, NÃO pule: não precisa de gancho pessoal nem de transcrição completa; post de nutrição, de trabalho, meme ou só uma imagem com legenda tem assunto. Uma opinião curta ou uma piada sobre o tema já é um bom comentário. Na dúvida, comente: pular faz perder o post.`
+      : `- Pule (skip=true) se a legenda for curta demais para dizer algo, ${reply ? "se o comentário a responder for ofensivo ou de assunto delicado, " : ""}ou se o assunto for morte, doença grave, tragédia, política, polêmica religiosa, vida pessoal delicada ou conteúdo adulto. Fora isso, NÃO pule: uma opinião curta ou uma piada sobre o tema já é um bom comentário. Na dúvida, comente: pular faz perder o post.`,
     violations && violations.length > 0 ? `\nO comentário anterior foi recusado (${violations.join(", ")}). Escreva de novo sem isso.` : "",
   ]
     .filter(Boolean)
     .join("\n");
   const header = `POST (${post.kind === "reel" ? "reel" : "post"} de @${post.author ?? "?"}${post.viral && post.comments ? `, viral, ${post.comments} comentários` : ""}${post.light ? ", humor" : ""})`;
-  return { system, user: `${header}\nLEGENDA:\n${post.caption || "(sem legenda)"}${post.seen ? `\n\nO QUE VOCÊ VIU E OUVIU NO POST:\n${post.seen}` : ""}` };
+  const replyBlock = reply ? `\n\nCOMENTÁRIO QUE VOCÊ VAI RESPONDER (@${reply.username}, ${reply.likes} curtidas):\n${reply.text}` : "";
+  return { system, user: `${header}\nLEGENDA:\n${post.caption || "(sem legenda)"}${post.seen ? `\n\nO QUE VOCÊ VIU E OUVIU NO POST:\n${post.seen}` : ""}${replyBlock}` };
 }

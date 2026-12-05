@@ -125,3 +125,12 @@ describe("the inbox sweep", () => {
     expect(listOpenExceptions(db).map((e) => e.message)).toEqual(["@joana pediu reembolso"]);
   });
 });
+
+describe("what counts as waiting for an answer in a chat the owner took", () => {
+  it("a laugh or a thanks does not bring the AI back; a question, an interest or an answer does", async () => {
+    const { needsAnswer } = await import("@/worker/handlers/sweep");
+    for (const text of ["Hahahaha muito bom", "Eu notei kkkkkkkkk", "Valeu! 🙏", "kkkk", "Amém"]) expect(needsAnswer(text, false)).toBe(false);
+    for (const text of ["Quero assinar", "Quanto custa?", "Reels.", "Gravo aula pra escola", "vou testar hoje"]) expect(needsAnswer(text, false)).toBe(true);
+    expect(needsAnswer("", true)).toBe(true);
+  });
+});

@@ -27,6 +27,9 @@ export type FailureArtifacts = {
 
 export type SendOptions = { dryRun: boolean; jobId: string; random?: () => number; followFirst?: boolean };
 
+/** The comment a reply answers: who wrote it and its first words, enough to find its "Reply" button on the page. */
+export type ReplyTarget = { username: string; text: string };
+
 /**
  * Everything the worker needs from Instagram's web interface. Two implementations:
  * the real one over the operator's Chrome (CDP) and a fake one for tests and simulations.
@@ -46,13 +49,18 @@ export interface InstagramBrowser {
   /** The account's own followers, newest first, as the followers list on its profile shows them. */
   recentFollowers(handle: string, limit: number, jobId: string): Promise<Array<{ username: string; fullName: string | null }>>;
   /** A post as the comment writer needs it: author, caption, date, and whether the account already commented there. */
-  readPostForComment(url: string, kind: "post" | "reel", jobId: string): Promise<PostForComment | null>;
+  readPostForComment(url: string, kind: "post" | "reel", jobId: string, options?: { topComment?: boolean }): Promise<PostForComment | null>;
   /** Types a comment under a post, with human cadence; a dry-run types it and clears it without publishing. */
-  commentOnPost(url: string, text: string, options: SendOptions): Promise<CommentOutcome>;
+  commentOnPost(url: string, text: string, options: SendOptions & { replyTo?: ReplyTarget }): Promise<CommentOutcome>;
 }
 
 /** videoUrl: the post's playable mp4 when the page exposes one; imageUrl: its picture or cover (og:image). Both let the AI see it. */
-export type PostForComment = { url: string; kind: "post" | "reel"; author: string | null; caption: string; postedAt: string | null; alreadyCommented: boolean; imageUrl?: string | null; videoUrl?: string | null };
+/**
+ * topComment: the most liked comment by someone other than the author and the account, when asked for and visible on the
+ * page. On a viral post, a reply there is read by everyone who opens that comment; a comment of its own drowns.
+ */
+export type TopComment = { username: string; text: string; likes: number };
+export type PostForComment = { url: string; kind: "post" | "reel"; author: string | null; caption: string; postedAt: string | null; alreadyCommented: boolean; imageUrl?: string | null; videoUrl?: string | null; topComment?: TopComment | null };
 export type CommentOutcome = { status: "posted"; postedAt: string } | { status: "dry_run"; typedChars: number } | { status: "failed"; error: string; artifacts?: FailureArtifacts };
 
 /** Instagram showed a restriction, a challenge or logged the operator out. The worker pauses on it. */

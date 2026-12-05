@@ -129,16 +129,20 @@
     ],
     "perDay": 5,
     "queriesPerDay": 2,
-    "maxPostAgeDays": 14,
-    "minComments": 2,
+    "maxPostAgeDays": 3,
+    "minComments": 5,
     "maxComments": 300,
     "authorCooldownDays": 30,
     "minGapMinutes": 40,
+    "examples": [
+      "{{um comentário que você escreveu à mão no post de alguém, do jeito que escreveu (peça 5 a 8)}}"
+    ],
+    "avoid": [],
     "viral": {
       "enabled": false,
       "perDay": 2,
       "minComments": 80,
-      "maxPostAgeDays": 21,
+      "maxPostAgeDays": 3,
       "hashtags": []
     },
     "light": {

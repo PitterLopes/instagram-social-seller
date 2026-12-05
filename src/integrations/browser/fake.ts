@@ -1,4 +1,4 @@
-import type { CommentOutcome, CommentersOptions, InstagramBrowser, PostCandidate, PostForComment, ProfileCandidate, PublicProfile, SendOptions, SendOutcome } from "./types";
+import type { CommentOutcome, CommentersOptions, InstagramBrowser, PostCandidate, PostForComment, ProfileCandidate, PublicProfile, ReplyTarget, SendOptions, SendOutcome, TopComment } from "./types";
 import { InstagramRestrictionError, BrowserUnavailableError } from "./types";
 
 export type FakeProfile = PublicProfile & { keywords?: string[] };
@@ -11,7 +11,7 @@ export type FakeBrowserOptions = {
   viralComments?: Record<string, number>;
   loggedIn?: boolean;
   /** Posts by URL for the comment outreach: caption, author, date. */
-  posts?: Record<string, { author: string; caption: string; postedAt?: string; alreadyCommented?: boolean; imageUrl?: string; videoUrl?: string }>;
+  posts?: Record<string, { author: string; caption: string; postedAt?: string; alreadyCommented?: boolean; imageUrl?: string; videoUrl?: string; topComment?: TopComment }>;
   /** The account's own followers, newest first. */
   followers?: Array<{ username: string; fullName?: string | null }>;
   unavailable?: boolean;
@@ -44,15 +44,15 @@ export class FakeInstagramBrowser implements InstagramBrowser {
     return this.options.loggedIn ?? true;
   }
 
-  readonly comments: Array<{ url: string; text: string; dryRun: boolean }> = [];
+  readonly comments: Array<{ url: string; text: string; dryRun: boolean; replyTo?: ReplyTarget }> = [];
 
-  async readPostForComment(url: string, kind: "post" | "reel", _jobId: string): Promise<PostForComment | null> {
+  async readPostForComment(url: string, kind: "post" | "reel", _jobId: string, options?: { topComment?: boolean }): Promise<PostForComment | null> {
     const p = this.options.posts?.[url];
-    return p ? { url, kind, author: p.author, caption: p.caption, postedAt: p.postedAt ?? new Date().toISOString(), alreadyCommented: p.alreadyCommented ?? false, imageUrl: p.imageUrl ?? null, videoUrl: p.videoUrl ?? null } : null;
+    return p ? { url, kind, author: p.author, caption: p.caption, postedAt: p.postedAt ?? new Date().toISOString(), alreadyCommented: p.alreadyCommented ?? false, imageUrl: p.imageUrl ?? null, videoUrl: p.videoUrl ?? null, topComment: options?.topComment ? (p.topComment ?? null) : null } : null;
   }
 
-  async commentOnPost(url: string, text: string, options: SendOptions): Promise<CommentOutcome> {
-    this.comments.push({ url, text, dryRun: options.dryRun });
+  async commentOnPost(url: string, text: string, options: SendOptions & { replyTo?: ReplyTarget }): Promise<CommentOutcome> {
+    this.comments.push({ url, text, dryRun: options.dryRun, ...(options.replyTo ? { replyTo: options.replyTo } : {}) });
     return options.dryRun ? { status: "dry_run", typedChars: text.length } : { status: "posted", postedAt: new Date().toISOString() };
   }
 

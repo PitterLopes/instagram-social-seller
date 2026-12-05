@@ -67,6 +67,11 @@ Siga esta ordem. Cada passo termina com algo que ela vê funcionando.
    - `postComments.hashtags` são de onde o **cliente** circula, de 20 a 40, com os grupos **intercalados** na lista
      (profissão, fé, família, profissão, dinheiro…). A cada dia a IA busca as próximas `queriesPerDay` da lista, e
      intercalar faz cada dia cobrir assuntos diferentes. Hashtag de nicho estreito dá poucos posts que servem;
+   - `postComments.examples` leva de 5 a 8 comentários que ela escreveu à mão em posts de outras pessoas: é a voz dos
+     comentários da IA (curta, uma reação ou algo dela), diferente da persona do direct. Em `postComments.avoid` vão os
+     cacoetes que não podem se repetir (as interjeições dela, "me pegou"…);
+   - nos posts virais a IA responde ao comentário mais curtido em vez de comentar solta, e só comenta post de até 3 dias
+     (`maxPostAgeDays`): post velho quase ninguém lê;
    - `postComments.light` (opcional) leva 2 ou 3 hashtags de humor e memes na língua do público, no máximo 2
      comentários por dia; tire se o tom dela não combina com humor;
    - comece com `postComments.perDay` 3 a 5, `queriesPerDay` 2 e `viral.enabled` false. Dá para chegar a 10 por dia

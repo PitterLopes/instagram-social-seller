@@ -48,6 +48,12 @@ export function looksLikeOptOut(text: string): boolean {
  * Every outbound text passes through the claims guard; a refused text is retried once with the violations
  * spelled out, and refused again means the lead goes to human review instead of getting a risky message.
  */
+/**
+ * Seen in December 2026: "comento em tanta coisa que não lembro qual foi o post" told a lead the comments are mass-made, and
+ * "se não fez sentido pra mim" (copied from the follow-up instruction) spoke as the lead. Neither goes out.
+ */
+const SLIPS = /coment[oe] em tant[ao]s?|falo com muita gente|n[ãa]o lembro (exatamente )?(qual|de qual)|se n[ãa]o fez sentido (pra|para) mim/i;
+
 export class ConversationEngine {
   constructor(
     private readonly db: Db,
@@ -160,7 +166,7 @@ export class ConversationEngine {
         // mention when the business's own offer text uses it.
         const own = `${this.config.offer.revenueModel} ${this.config.claims.verified.join(" ")}`.toLowerCase();
         const competitor = (this.config.conversations?.competitorNames ?? []).filter((n) => !own.includes(n.toLowerCase())).find((n) => reply.toLowerCase().includes(n.toLowerCase()));
-        violations = [...(guard.ok ? [] : guard.violations), ...(linkOnlyWhenAsked ? ["link_without_matching_action"] : []), ...(reply.length > 600 ? ["too_long"] : []), ...(competitor ? [`competitor_name:${competitor}`] : [])];
+        violations = [...(guard.ok ? [] : guard.violations), ...(linkOnlyWhenAsked ? ["link_without_matching_action"] : []), ...(reply.length > 600 ? ["too_long"] : []), ...(competitor ? [`competitor_name:${competitor}`] : []), ...(SLIPS.test(reply) ? ["reveals_volume_or_wrong_person"] : [])];
         if (violations.length > 0) {
           recordLeadEvent(this.db, lead.id, "reply_refused", "ai", { attempt, violations, action });
           continue;
