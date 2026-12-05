@@ -17,6 +17,7 @@ import { sendApiReply, sendBrowserReply } from "./handlers/api-reply";
 import { followUp } from "./handlers/follow-up";
 import { dailyBackup, reviewExperiments, refreshTutorialsJob } from "./handlers/maintenance";
 import type { JobHandler } from "./handlers/types";
+import { BudgetExceededError } from "@/integrations/openrouter/client";
 
 export const HANDLERS: Record<JobType, JobHandler> = {
   discover_profiles: discoverProfiles,
@@ -85,6 +86,12 @@ export async function runOnce(ctx: WorkerContext, maxJobs = 20): Promise<{ ran: 
         ctx.log.warn("job failed", { type: job.type, id: job.id, error: result.error, outcome });
       }
     } catch (error: unknown) {
+      // No AI credit (budget or key limit) is not the job's fault: it waits an hour without spending an attempt.
+      if (error instanceof BudgetExceededError) {
+        postponeJob(ctx.db, job.id, new Date(ctx.now().getTime() + 60 * 60 * 1000), "AI credit");
+        ctx.log.warn("job waits for AI credit", { type: job.type, id: job.id });
+        continue;
+      }
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       const outcome = failJob(ctx.db, { ...job }, message, ctx.now());
       ctx.log.error("job threw", { type: job.type, id: job.id, error: message, outcome });

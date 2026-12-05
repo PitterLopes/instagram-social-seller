@@ -5,6 +5,8 @@ import { pauseSystem } from "@/db/queries/settings";
 import { raiseException } from "@/db/queries/events";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { exceptions } from "@/db/schema";
+import { and, eq, isNull } from "drizzle-orm";
 
 const log = logger("openrouter");
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -29,11 +31,26 @@ export type ModelRequest = {
 export type ModelResponse<T> = { text: string; json: T; costUsd: number; model: string; promptTokens: number; completionTokens: number };
 
 export class BudgetExceededError extends Error {
-  constructor(readonly spent: number, readonly budget: number) {
-    super(`Monthly AI budget reached: spent $${spent.toFixed(2)} of $${budget.toFixed(2)}`);
+  constructor(readonly spent: number, readonly budget: number, message?: string) {
+    super(message ?? `Monthly AI budget reached: spent $${spent.toFixed(2)} of $${budget.toFixed(2)}`);
     this.name = "BudgetExceededError";
   }
 }
+
+/**
+ * OpenRouter refused the call because the key has no credit left: its spending limit was reached or the account ran out.
+ * Seen on 2026-12-04: the key's US$ 20 total limit was reached while the system's own count (this month only) showed far
+ * less, so the system never paused; every comment, reply and follow-up failed three times and was dropped. It is a budget
+ * stop: the work waits and runs again once the owner raises the limit.
+ */
+export class AiCreditExhaustedError extends BudgetExceededError {
+  constructor(message: string) {
+    super(Number.NaN, Number.NaN, `OpenRouter has no credit left on this key: ${message}`);
+    this.name = "AiCreditExhaustedError";
+  }
+}
+
+const NO_CREDIT = /key limit exceeded|insufficient credits|requires more credits|credit limit/i;
 
 export class ModelCallError extends Error {
   constructor(message: string, readonly status: number | null) {
@@ -182,11 +199,28 @@ export class OpenRouterClient {
       }
       const message = data.error?.message ?? `OpenRouter answered ${status}`;
       this.record(request, model, usage, latencyMs, false, message);
+      if (status === 402 || NO_CREDIT.test(message)) {
+        this.reportNoCredit(message);
+        throw new AiCreditExhaustedError(message);
+      }
       lastError = new ModelCallError(message, status || null);
       if (!retryable) break;
       log.warn("model call failed; retrying once", { status, purpose: request.purpose });
     }
     throw lastError ?? new ModelCallError("unknown model failure", null);
+  }
+
+  /** One open notice for the owner, not one per failed call. */
+  private reportNoCredit(message: string): void {
+    const open = this.db.select().from(exceptions).where(and(eq(exceptions.kind, "budget_exceeded"), isNull(exceptions.resolvedAt))).get();
+    if (open) return;
+    raiseException(
+      this.db,
+      "budget_exceeded",
+      "A chave da OpenRouter ficou sem crédito: a IA parou de comentar e de responder. Aumente o limite da chave em openrouter.ai/settings/keys (ou ponha crédito na conta); o que ficou parado sai sozinho em até uma hora.",
+      { payload: { error: message.slice(0, 300) } },
+    );
+    log.warn("OpenRouter key has no credit left; AI work waits", { error: message.slice(0, 200) });
   }
 
   private record(request: ModelRequest, model: string, usage: OpenRouterResponse["usage"], latencyMs: number, ok: boolean, error: string | null): void {
