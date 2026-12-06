@@ -580,17 +580,21 @@ export class RealInstagramBrowser implements InstagramBrowser {
   private async openReply(page: Page, target: ReplyTarget): Promise<boolean> {
     const marked = await page.evaluate(
       ({ snippet, username }: { snippet: string; username: string }) => {
-        const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-        const holders = [...document.querySelectorAll("span, div")].filter((el) => el.children.length < 6 && norm(el.textContent ?? "").includes(snippet));
+        // No named helper functions in here: tsx wraps them in __name(), which does not exist in the page (seen 2026-12-06).
+        // The innermost elements holding the comment's words, then the smallest box around one of them that has both the
+        // commenter's link and a "Reply": that box is the comment's row. Seen 2026-12-06: starting from outer boxes found
+        // the post author's "Reply" first.
+        const holders = [...document.querySelectorAll("span, div")].filter(
+          (el) => (el.textContent ?? "").replace(/\s+/g, " ").includes(snippet) && ![...el.children].some((child) => (child.textContent ?? "").replace(/\s+/g, " ").includes(snippet)),
+        );
         for (const holder of holders) {
           let node: Element | null = holder;
-          for (let up = 0; node && up < 10; up += 1, node = node.parentElement) {
+          for (let up = 0; node && up < 12; up += 1, node = node.parentElement) {
             if (!node.querySelector(`a[href="/${username}/"]`)) continue;
-            const button = [...node.querySelectorAll('[role="button"], button, span')].find((b) => /^(responder|reply)$/i.test(norm(b.textContent ?? "")));
-            if (button) {
-              button.setAttribute("data-social-seller-reply", "1");
-              return true;
-            }
+            const button = [...node.querySelectorAll('[role="button"], button, span')].find((b) => /^(responder|reply)$/i.test((b.textContent ?? "").replace(/\s+/g, " ").trim()));
+            if (!button) continue;
+            button.setAttribute("data-social-seller-reply", "1");
+            return true;
           }
         }
         return false;
